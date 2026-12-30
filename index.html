@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit a phone screen instead of showing a tiny desktop page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calorie Tracker</title>
+
+  <!-- For the home screen: the icon, the short name and the app settings file -->
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Calories">
+  <meta name="theme-color" content="#f3f5f4">
+
+  <!-- CSS: how the page looks -->
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0 auto;
+      max-width: 480px;
+      padding: 24px 16px;
+      font-family: system-ui, sans-serif;
+      color: #1f2933;
+      background: #f3f5f4;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 26px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    /* Each white box on the page */
+    .card {
+      margin-bottom: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: white;
+    }
+
+    .total {
+      margin: 0;
+      font-size: 36px;
+      font-weight: bold;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input,
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    input {
+      margin-bottom: 12px;
+      border: 1px solid #7b8794;
+    }
+
+    button {
+      border: none;
+      color: white;
+      background: #1b7a4b;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .empty {
+      margin: 0;
+      color: #52606d;
+    }
+
+    progress {
+      width: 100%;
+      height: 12px;
+      margin-top: 12px;
+      accent-color: #1b7a4b;
+    }
+
+    .target-text {
+      margin: 4px 0 0;
+    }
+
+    summary {
+      margin-top: 8px;
+      padding: 8px 0;
+      color: #1b7a4b;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #target-form {
+      padding-top: 8px;
+    }
+
+    #profile-details {
+      margin-bottom: 8px;
+    }
+
+    #profile-result {
+      margin-top: 12px;
+    }
+
+    .presets-title {
+      margin: 0 0 4px;
+      font-weight: 600;
+    }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .presets button {
+      color: #1b7a4b;
+      background: #e3f3ea;
+    }
+
+    /* Small / Medium / Large: three choices side by side */
+    .sizes {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 12px;
+      padding: 0;
+      border: none;
+    }
+
+    .sizes legend {
+      margin-bottom: 4px;
+      padding: 0;
+      font-weight: 600;
+    }
+
+    .sizes label {
+      position: relative;
+      flex: 1;
+      margin: 0;
+      padding: 12px 4px;
+      border: 1px solid #7b8794;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* Hide the round radio dot but keep the whole box tappable */
+    .sizes input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .sizes label:has(input:checked) {
+      border-color: #1b7a4b;
+      color: white;
+      background: #1b7a4b;
+    }
+
+    .sizes label:has(input:focus-visible) {
+      outline: 3px solid #f0b429;
+    }
+
+    #estimate-button {
+      margin-bottom: 12px;
+      color: #1b7a4b;
+      background: #e3f3ea;
+    }
+
+    .note {
+      margin: 0 0 12px;
+      color: #52606d;
+    }
+
+    select {
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 12px;
+      border: 1px solid #7b8794;
+      border-radius: 8px;
+      color: inherit;
+      background: white;
+      font: inherit;
+    }
+
+    .error {
+      margin: 12px 0 0;
+      color: #b42318;
+    }
+
+    /* Past food buttons sit side by side and wrap onto new lines */
+    #past-foods {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #past-foods button {
+      width: auto;
+      max-width: 100%;
+      color: #1b7a4b;
+      background: #e3f3ea;
+      overflow-wrap: anywhere;
+    }
+
+    #past-note {
+      margin: 12px 0 0;
+    }
+
+    #export-note {
+      margin: 0;
+    }
+
+    #export-note:empty,
+    #past-note:empty {
+      display: none;
+    }
+
+    .chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-size: 12px;
+      touch-action: pan-y; /* Slide sideways to read values, up or down to scroll */
+    }
+
+    .chart text { fill: #52606d; }
+    .chart .grid { stroke: #e4e7eb; }
+    .chart .bar { fill: #1b7a4b; }
+    .chart .bar.selected { fill: #0c4a2c; }
+    .chart .slot { fill: #eef1f0; }
+    .chart .target-line { stroke: #52606d; stroke-width: 1.5; stroke-dasharray: 6 4; }
+    .chart .target-halo { stroke: white; stroke-width: 4; }
+    .chart .line { fill: none; stroke: #1b7a4b; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .chart .dot { fill: #1b7a4b; stroke: white; stroke-width: 2; }
+    .chart .crosshair { stroke: #7b8794; }
+
+    .chart-caption {
+      margin: 12px 0 4px;
+      color: #52606d;
+    }
+
+    .chart-readout {
+      margin: 8px 0 0;
+      white-space: pre-line;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 6px 0;
+      border-top: 1px solid #e4e7eb;
+      text-align: left;
+    }
+
+    th:last-child,
+    td:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #weight-form {
+      margin-top: 12px;
+    }
+
+    /* Stops the date box being too wide on iPhones */
+    input[type="date"] {
+      min-width: 0;
+      min-height: 46px;
+      color: inherit;
+      background: white;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    #weight-list {
+      margin-top: 16px;
+    }
+
+    .weight-difference {
+      color: #52606d;
+    }
+
+    #food-list,
+    #weight-list {
+      margin-bottom: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .food-time {
+      color: #52606d;
+    }
+
+    #food-list {
+      margin-top: 0;
+    }
+
+    /* One row in the food log or weight history */
+    #food-list li,
+    #weight-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid #e4e7eb;
+    }
+
+    .food-name {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .delete-button {
+      width: auto;
+      color: #b42318;
+      background: #fdecea;
+    }
+  </style>
+</head>
+
+<!-- HTML: what is on the page -->
+<body>
+  <h1>Calorie Tracker</h1>
+
+  <section class="card">
+    <h2>Today</h2>
+    <p class="total"><span id="total">0</span> kcal</p>
+
+    <!-- Only shown once you've set a target -->
+    <div id="target-progress" hidden>
+      <progress id="target-bar" aria-label="Progress towards daily target"></progress>
+      <p class="target-text" id="target-text"></p>
+    </div>
+
+    <!-- details opens and closes when you tap its summary, with no JavaScript -->
+    <details id="target-details">
+      <summary id="target-summary">Set daily target</summary>
+
+      <!-- Works out a personal estimate and puts it in the target box below -->
+      <details id="profile-details">
+        <summary>Work it out from my details</summary>
+        <form id="profile-form" novalidate>
+          <fieldset class="sizes">
+            <legend>Sex</legend>
+            <label><input type="radio" name="sex" value="female">Female</label>
+            <label><input type="radio" name="sex" value="male">Male</label>
+          </fieldset>
+
+          <label for="profile-age">Age</label>
+          <input id="profile-age" name="age" type="number" inputmode="numeric" min="18" max="100">
+
+          <label for="profile-weight">Weight (kg)</label>
+          <input id="profile-weight" name="weight" type="number" inputmode="decimal" min="30" max="300" step="any">
+
+          <label for="profile-height">Height (cm)</label>
+          <input id="profile-height" name="height" type="number" inputmode="decimal" min="120" max="230" step="any">
+
+          <label for="profile-activity">Activity</label>
+          <select id="profile-activity" name="activity">
+            <option value="1.2">Mostly sitting, little exercise</option>
+            <option value="1.375">Light exercise 1–3 days a week</option>
+            <option value="1.55">Moderate exercise 3–5 days a week</option>
+            <option value="1.725">Hard exercise 6–7 days a week</option>
+          </select>
+
+          <button type="submit">Work it out</button>
+          <p class="error" id="profile-error" role="alert" hidden></p>
+          <p class="note" id="profile-result" role="status" hidden></p>
+        </form>
+      </details>
+
+      <form id="target-form" novalidate>
+        <p class="presets-title" id="presets-title">Adult guideline amounts</p>
+        <div class="presets" role="group" aria-labelledby="presets-title">
+          <!-- data-target is the number each button puts in the box below -->
+          <button type="button" data-target="2000">Female<br>2000 kcal</button>
+          <button type="button" data-target="2500">Male<br>2500 kcal</button>
+        </div>
+
+        <label for="target-input">Or enter your own (kcal)</label>
+        <input id="target-input" type="number" inputmode="numeric" min="1">
+        <button type="submit">Save target</button>
+        <p class="error" id="target-error" role="alert" hidden></p>
+      </form>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Add food or drink</h2>
+    <!-- novalidate: we show our own error message instead of the browser's -->
+    <form id="food-form" novalidate>
+      <label for="food-name">Item</label>
+      <input id="food-name" type="text" placeholder="e.g. Banana" autocomplete="off">
+
+      <fieldset class="sizes">
+        <legend>Portion size</legend>
+        <label><input type="radio" name="size" value="small">Small</label>
+        <label><input type="radio" name="size" value="medium" checked>Medium</label>
+        <label><input type="radio" name="size" value="large">Large</label>
+      </fieldset>
+
+      <label for="food-calories">Calories</label>
+      <input id="food-calories" type="number" inputmode="numeric" min="0" placeholder="e.g. 105">
+
+      <button type="button" id="estimate-button">Estimate calories</button>
+      <p class="note" id="estimate-note" role="status" hidden></p>
+
+      <!-- Only shown when the food isn't in our list -->
+      <div id="rough-guess" hidden>
+        <label for="rough-guess-select">What is it closest to?</label>
+        <select id="rough-guess-select">
+          <option value="">Choose one</option>
+          <option value="100">Light snack or piece of fruit (100)</option>
+          <option value="250">Sweet treat or filling snack (250)</option>
+          <option value="400">Light meal (400)</option>
+          <option value="650">Full meal (650)</option>
+          <option value="1000">Large or takeaway meal (1000)</option>
+          <option value="140">Sugary or alcoholic drink (140)</option>
+          <option value="300">Creamy drink or milkshake (300)</option>
+        </select>
+      </div>
+
+      <button type="submit" id="add-button">Add</button>
+      <p class="error" id="error-message" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <!-- Only shown once you've logged something -->
+  <section class="card" id="past-section" hidden>
+    <h2>Add again</h2>
+    <div id="past-foods"></div>
+    <p class="note" id="past-note" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>Log</h2>
+    <p class="empty" id="empty-message">No food logged yet.</p>
+    <ul id="food-list" hidden></ul>
+  </section>
+
+  <section class="card">
+    <h2>Calories over time</h2>
+    <fieldset class="sizes" id="chart-views">
+      <legend>Show</legend>
+      <label><input type="radio" name="chart-view" value="daily" checked>Daily</label>
+      <label><input type="radio" name="chart-view" value="weekly">Weekly</label>
+      <label><input type="radio" name="chart-view" value="monthly">Monthly</label>
+    </fieldset>
+    <p class="empty" id="calorie-chart-empty">Log some food to see your chart.</p>
+    <!-- The JavaScript draws the chart inside the svg -->
+    <div id="calorie-chart-area" hidden>
+      <p class="chart-caption" id="calorie-caption"></p>
+      <svg class="chart" id="calorie-chart" tabindex="0" role="slider" aria-label="Calories over time"></svg>
+      <p class="chart-readout" id="calorie-readout"></p>
+      <details>
+        <summary>Show as a table</summary>
+        <table id="calorie-table"></table>
+      </details>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Weight</h2>
+    <div id="weight-summary" hidden>
+      <p class="total" id="latest-weight"></p>
+      <p class="target-text" id="weight-change"></p>
+    </div>
+
+    <!-- Needs weights on at least two dates -->
+    <div id="weight-chart-area" hidden>
+      <p class="chart-caption">Weight over time (kg)</p>
+      <svg class="chart" id="weight-chart" tabindex="0" role="slider" aria-label="Weight over time"></svg>
+      <p class="chart-readout" id="weight-readout"></p>
+    </div>
+
+    <form id="weight-form" novalidate>
+      <label for="weight-date">Date</label>
+      <input id="weight-date" type="date">
+
+      <label for="weight-kg">Weight (kg)</label>
+      <input id="weight-kg" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="e.g. 70.5">
+
+      <button type="submit">Save weight</button>
+      <p class="error" id="weight-error" role="alert" hidden></p>
+    </form>
+
+    <ul id="weight-list" hidden></ul>
+  </section>
+
+  <section class="card">
+    <h2>Export</h2>
+    <p class="note">Save your logs as CSV files for Excel or Google Sheets.</p>
+    <div class="presets">
+      <button type="button" id="export-food">Food log</button>
+      <button type="button" id="export-weight">Weight log</button>
+    </div>
+    <p class="note" id="export-note" role="status"></p>
+  </section>
+
+  <!-- JavaScript: what the page does -->
+  <script>
+    // Find the parts of the page we need, using their ids
+    const form = document.getElementById("food-form");
+    const nameInput = document.getElementById("food-name");
+    const caloriesInput = document.getElementById("food-calories");
+    const errorMessage = document.getElementById("error-message");
+    const totalText = document.getElementById("total");
+    const emptyMessage = document.getElementById("empty-message");
+    const foodList = document.getElementById("food-list");
+    const estimateButton = document.getElementById("estimate-button");
+    const estimateNote = document.getElementById("estimate-note");
+    const roughGuess = document.getElementById("rough-guess");
+    const roughGuessSelect = document.getElementById("rough-guess-select");
+
+    // Typical calories for common foods and drinks. These are rough averages.
+    // To add your own, copy a line: names it might be called, portion, calories.
+    // loose: true means a number in front isn't a number of portions
+    // ("10 almonds" is not 10 handfuls).
+    const knownFoods = [
+      // Fruit and vegetables
+      { names: ["apple"], portion: "1 medium", calories: 95 },
+      { names: ["banana"], portion: "1 medium", calories: 105 },
+      { names: ["orange"], portion: "1 medium", calories: 65 },
+      { names: ["pear"], portion: "1 medium", calories: 100 },
+      { names: ["peach", "nectarine"], portion: "1 medium", calories: 60 },
+      { names: ["mango"], portion: "1 whole", calories: 200 },
+      { names: ["grapes"], portion: "1 cup", calories: 105, loose: true },
+      { names: ["strawberries"], portion: "1 cup", calories: 50, loose: true },
+      { names: ["blueberries", "raspberries"], portion: "1 cup", calories: 80, loose: true },
+      { names: ["avocado"], portion: "1 whole", calories: 240 },
+      { names: ["carrot"], portion: "1 medium", calories: 25 },
+      { names: ["tomato"], portion: "1 medium", calories: 20 },
+      { names: ["broccoli", "vegetables", "veg"], portion: "1 cup", calories: 55 },
+      { names: ["side salad", "salad"], portion: "1 side salad, light dressing", calories: 100 },
+      { names: ["chicken salad", "caesar salad"], portion: "1 main-size bowl", calories: 450 },
+
+      // Breakfast
+      { names: ["egg", "boiled egg", "poached egg"], portion: "1 large", calories: 75 },
+      { names: ["fried egg"], portion: "1 large", calories: 90 },
+      { names: ["scrambled eggs", "omelette", "omelet"], portion: "2 eggs' worth", calories: 200, loose: true },
+      { names: ["toast", "bread"], portion: "1 slice, plain", calories: 90 },
+      { names: ["buttered toast", "toast butter"], portion: "1 slice", calories: 130 },
+      { names: ["avocado toast"], portion: "1 slice", calories: 230 },
+      { names: ["bagel"], portion: "1 plain", calories: 270 },
+      { names: ["croissant"], portion: "1 medium", calories: 250 },
+      { names: ["porridge", "oatmeal", "oats"], portion: "1 bowl", calories: 220 },
+      { names: ["cereal"], portion: "1 bowl with milk", calories: 220 },
+      { names: ["granola", "muesli"], portion: "1 bowl with milk", calories: 350 },
+      { names: ["pancake"], portion: "1 medium", calories: 100 },
+      { names: ["yogurt", "yoghurt"], portion: "1 small pot", calories: 120 },
+      { names: ["bacon"], portion: "1 rasher", calories: 60 },
+      { names: ["sausage"], portion: "1 sausage", calories: 170 },
+
+      // Meals
+      { names: ["sandwich"], portion: "1 sandwich", calories: 400 },
+      { names: ["wrap"], portion: "1 wrap", calories: 450 },
+      { names: ["soup"], portion: "1 bowl", calories: 170 },
+      { names: ["pizza"], portion: "1 whole medium pizza", calories: 1100 },
+      { names: ["pizza slice"], portion: "1 large slice", calories: 285 },
+      { names: ["burger", "hamburger"], portion: "1 burger", calories: 450 },
+      { names: ["cheeseburger"], portion: "1 burger", calories: 500 },
+      { names: ["hot dog"], portion: "1 with bun", calories: 300 },
+      { names: ["taco"], portion: "1 taco", calories: 200 },
+      { names: ["burrito"], portion: "1 large", calories: 750 },
+      { names: ["kebab", "doner kebab"], portion: "1 kebab", calories: 750 },
+      { names: ["pasta", "spaghetti"], portion: "1 plate with tomato sauce", calories: 450 },
+      { names: ["bolognese", "spag bol"], portion: "1 plate with pasta", calories: 600 },
+      { names: ["carbonara"], portion: "1 plate with pasta", calories: 750 },
+      { names: ["lasagne", "lasagna"], portion: "1 serving", calories: 500 },
+      { names: ["mac cheese", "macaroni cheese"], portion: "1 bowl", calories: 500 },
+      { names: ["fish chips"], portion: "1 takeaway serving", calories: 950 },
+      { names: ["curry"], portion: "1 serving, no rice", calories: 450 },
+      { names: ["curry rice"], portion: "1 plate", calories: 700 },
+      { names: ["stir fry"], portion: "1 plate, no rice", calories: 350 },
+      { names: ["noodles", "ramen"], portion: "1 bowl", calories: 450 },
+      { names: ["sushi"], portion: "1 piece", calories: 45 },
+      { names: ["chilli", "chili"], portion: "1 bowl, no rice", calories: 350 },
+      { names: ["roast dinner"], portion: "1 plate", calories: 800 },
+
+      // Parts of a meal
+      { names: ["chicken", "chicken breast"], portion: "1 cooked breast", calories: 250 },
+      { names: ["chicken nugget"], portion: "1 nugget", calories: 45 },
+      { names: ["chicken wing"], portion: "1 wing", calories: 90 },
+      { names: ["steak"], portion: "1 medium steak", calories: 500 },
+      { names: ["salmon"], portion: "1 fillet", calories: 280 },
+      { names: ["tuna"], portion: "1 small tin, drained", calories: 120 },
+      { names: ["fish"], portion: "1 plain cooked fillet", calories: 180 },
+      { names: ["rice"], portion: "1 cup cooked", calories: 205 },
+      { names: ["fried rice"], portion: "1 cup", calories: 330 },
+      { names: ["fries", "chips"], portion: "1 medium serving, hot", calories: 350, loose: true },
+      { names: ["potato", "baked potato", "jacket potato"], portion: "1 medium, plain", calories: 160 },
+      { names: ["mashed potato", "mash"], portion: "1 cup", calories: 230 },
+      { names: ["baked beans", "beans"], portion: "half a tin", calories: 165, loose: true },
+      { names: ["cheese"], portion: "1 thick slice (30 g)", calories: 120 },
+      { names: ["butter"], portion: "1 teaspoon", calories: 35 },
+      { names: ["peanut butter"], portion: "1 tablespoon", calories: 95 },
+      { names: ["hummus", "houmous"], portion: "2 tablespoons", calories: 80, loose: true },
+      { names: ["mayonnaise", "mayo"], portion: "1 tablespoon", calories: 95 },
+
+      // Snacks and sweets
+      { names: ["crisps", "potato chips"], portion: "1 small bag", calories: 130, loose: true },
+      { names: ["popcorn"], portion: "1 small bag", calories: 120, loose: true },
+      { names: ["nuts", "almonds", "peanuts", "cashews"], portion: "1 handful", calories: 170, loose: true },
+      { names: ["chocolate", "chocolate bar"], portion: "1 standard bar", calories: 230 },
+      { names: ["biscuit", "cookie"], portion: "1 medium", calories: 80 },
+      { names: ["brownie"], portion: "1 square", calories: 250 },
+      { names: ["cake"], portion: "1 slice", calories: 350 },
+      { names: ["banana bread"], portion: "1 slice", calories: 230 },
+      { names: ["muffin"], portion: "1 large", calories: 400 },
+      { names: ["doughnut", "donut"], portion: "1 doughnut", calories: 250 },
+      { names: ["apple pie"], portion: "1 slice", calories: 350 },
+      { names: ["ice cream"], portion: "1 scoop", calories: 140 },
+      { names: ["protein bar"], portion: "1 bar", calories: 210 },
+      { names: ["cereal bar", "granola bar"], portion: "1 bar", calories: 130 },
+      { names: ["rice cake"], portion: "1 cake", calories: 35 },
+
+      // Drinks
+      { names: ["water", "sparkling water"], portion: "1 glass", calories: 0 },
+      { names: ["black coffee", "coffee", "espresso", "americano"], portion: "1 cup, no milk or sugar", calories: 2 },
+      { names: ["coffee milk", "white coffee", "flat white"], portion: "1 small cup", calories: 60 },
+      { names: ["latte"], portion: "1 medium", calories: 190 },
+      { names: ["cappuccino"], portion: "1 medium", calories: 120 },
+      { names: ["mocha"], portion: "1 medium", calories: 290 },
+      { names: ["black tea", "green tea", "herbal tea"], portion: "1 cup", calories: 2 },
+      { names: ["tea"], portion: "1 cup with a splash of milk", calories: 15 },
+      { names: ["hot chocolate"], portion: "1 mug", calories: 200 },
+      { names: ["milk"], portion: "1 glass (250 ml), semi-skimmed", calories: 125 },
+      { names: ["oat milk"], portion: "1 glass (250 ml)", calories: 115 },
+      { names: ["almond milk"], portion: "1 glass (250 ml), unsweetened", calories: 35 },
+      { names: ["orange juice", "apple juice", "juice"], portion: "1 glass (250 ml)", calories: 115 },
+      { names: ["smoothie"], portion: "1 medium", calories: 220 },
+      { names: ["milkshake"], portion: "1 medium", calories: 450 },
+      { names: ["protein shake"], portion: "1 shake made with water", calories: 120 },
+      { names: ["coke", "cola", "pepsi", "soda", "lemonade", "fizzy drink"], portion: "1 can", calories: 140 },
+      { names: ["diet coke", "coke zero", "diet pepsi", "pepsi max", "diet soda"], portion: "1 can", calories: 1 },
+      { names: ["energy drink", "red bull"], portion: "1 small can", calories: 110 },
+      { names: ["beer", "lager"], portion: "1 pint", calories: 220 },
+      { names: ["cider"], portion: "1 pint", calories: 240 },
+      { names: ["wine", "red wine", "white wine"], portion: "1 medium glass", calories: 150 },
+      { names: ["prosecco", "champagne"], portion: "1 glass", calories: 90 },
+      { names: ["gin tonic"], portion: "1 single", calories: 150 },
+      { names: ["cocktail"], portion: "1 cocktail", calories: 220 }
+    ];
+
+    // Words that don't change which food it is
+    const fillerWords = ["a", "an", "of", "the", "some", "and", "with", "x",
+      "cup", "glass", "slice", "bowl", "can", "bottle", "piece", "plate",
+      "handful", "bag", "packet", "portion", "serving", "pint", "mug",
+      "small", "medium", "large"].map(simplify);
+
+    // How much each portion size changes an estimate.
+    // Large is 1.4, so a large portion is 40% more than a medium one.
+    const sizeMultipliers = { small: 0.75, medium: 1, large: 1.4 };
+
+    // Every food you log goes in this list, newest first. Each one looks like:
+    // { name: "Banana", calories: 105, estimated: false, size: "medium",
+    //   loggedAt: (the date and time you added it) }
+    // It holds every day's food. render() picks out today's.
+    const storageKey = "calorie-tracker-entries";
+    let entries = loadEntries();
+
+    // Read the saved list from this browser. Storage only holds text, so
+    // JSON.parse turns the text back into a list, and new Date() turns each
+    // saved time back into a real date.
+    function loadEntries() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey)) || [];
+        return saved.map(function (entry) {
+          return { ...entry, loggedAt: new Date(entry.loggedAt) };
+        });
+      } catch (error) {
+        console.error("Could not load saved entries", error);
+        return [];
+      }
+    }
+
+    // Save the whole list as text. Call this after every change to entries.
+    function saveEntries() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(entries));
+      } catch (error) {
+        console.error("Could not save entries", error);
+        showError("Your browser couldn't save this change. It will be lost when you close the page.");
+      }
+    }
+
+    // Your daily target is saved separately. 0 means no target is set.
+    const targetKey = "calorie-tracker-target";
+    let target = loadTarget();
+
+    function loadTarget() {
+      try {
+        return Number(localStorage.getItem(targetKey)) || 0;
+      } catch (error) {
+        console.error("Could not load the target", error);
+        return 0;
+      }
+    }
+
+    // Update the bar and the "calories left" text
+    function renderTarget(total) {
+      const hasTarget = target > 0;
+      document.getElementById("target-progress").hidden = !hasTarget;
+      document.getElementById("target-summary").textContent =
+        hasTarget ? "Change daily target" : "Set daily target";
+      if (!hasTarget) return;
+
+      const bar = document.getElementById("target-bar");
+      bar.max = target;
+      bar.value = Math.min(total, target); // The bar stops when it's full
+
+      const left = target - total;
+      document.getElementById("target-text").textContent = left >= 0
+        ? left + " kcal left of " + target
+        : -left + " kcal over your target of " + target;
+    }
+
+    const targetForm = document.getElementById("target-form");
+    const targetInput = document.getElementById("target-input");
+    const targetError = document.getElementById("target-error");
+    const targetDetails = document.getElementById("target-details");
+
+    // When you open the form, fill in the current target
+    targetDetails.addEventListener("toggle", function () {
+      if (targetDetails.open) {
+        targetInput.value = target || "";
+        targetError.hidden = true;
+      }
+    });
+
+    // Tapping Female or Male fills in the box. Nothing is saved until you
+    // tap Save target, so you can adjust the number first.
+    for (const button of document.querySelectorAll("[data-target]")) {
+      button.addEventListener("click", function () {
+        targetInput.value = button.dataset.target;
+        targetError.hidden = true;
+      });
+    }
+
+    // --- Working out a personal target ---
+    const profileKey = "calorie-tracker-profile";
+    const profileForm = document.getElementById("profile-form");
+    const profileError = document.getElementById("profile-error");
+    const profileResult = document.getElementById("profile-result");
+
+    // The Mifflin-St Jeor formula estimates the calories your body uses at
+    // rest. Multiplying by activity estimates what you use in a whole day.
+    function dailyCalories(profile) {
+      const atRest = 10 * profile.weight + 6.25 * profile.height - 5 * profile.age +
+        (profile.sex === "male" ? 5 : -161);
+      return Math.round(atRest * profile.activity / 10) * 10; // Nearest 10
+    }
+
+    // Returns a message about the first problem, or "" if all is well
+    function checkProfile(profile) {
+      if (profile.sex === "") return "Choose female or male.";
+      if (!(profile.age >= 18 && profile.age <= 100)) return "Enter an age from 18 to 100. The formula is for adults.";
+      if (!(profile.weight >= 30 && profile.weight <= 300)) return "Enter your weight in kg, from 30 to 300.";
+      if (!(profile.height >= 120 && profile.height <= 230)) return "Enter your height in cm, from 120 to 230.";
+      return "";
+    }
+
+    profileForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const fields = profileForm.elements;
+      const profile = {
+        sex: fields.sex.value,
+        age: Number(fields.age.value),
+        weight: Number(fields.weight.value),
+        height: Number(fields.height.value),
+        activity: Number(fields.activity.value)
+      };
+
+      const problem = checkProfile(profile);
+      profileError.textContent = problem;
+      profileError.hidden = problem === "";
+      profileResult.hidden = true;
+      if (problem !== "") return;
+
+      const calories = dailyCalories(profile);
+      targetInput.value = calories;
+      targetError.hidden = true;
+      profileResult.textContent = "About " + calories + " kcal a day to stay at your current " +
+        "weight. It's in the box below, so tap Save target to use it.";
+      profileResult.hidden = false;
+
+      try {
+        localStorage.setItem(profileKey, JSON.stringify(profile));
+      } catch (error) {
+        console.error("Could not save your details", error);
+      }
+    });
+
+    // Fill in the details you used last time
+    function loadProfile() {
+      try {
+        const profile = JSON.parse(localStorage.getItem(profileKey));
+        if (!profile) return;
+        for (const field of ["sex", "age", "weight", "height", "activity"]) {
+          profileForm.elements[field].value = profile[field];
+        }
+      } catch (error) {
+        console.error("Could not load your details", error);
+      }
+    }
+    loadProfile();
+
+    targetForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const newTarget = Number(targetInput.value);
+
+      if (!Number.isInteger(newTarget) || newTarget < 1) {
+        targetError.textContent = "Enter your target as a whole number, 1 or more.";
+        targetError.hidden = false;
+        targetInput.focus();
+        return;
+      }
+
+      target = newTarget;
+      render();
+
+      try {
+        localStorage.setItem(targetKey, target);
+        targetDetails.open = false;
+      } catch (error) {
+        console.error("Could not save the target", error);
+        targetError.textContent = "Your browser couldn't save this target. It will be lost when you close the page.";
+        targetError.hidden = false;
+      }
+    });
+
+    function isToday(date) {
+      return date.toDateString() === new Date().toDateString();
+    }
+
+    // True while the number in the Calories box is our estimate, not yours
+    let isEstimate = false;
+
+    // The estimate for a medium portion, before the size is applied
+    let mediumCalories = 0;
+
+    function getSize() {
+      return form.elements.size.value; // "small", "medium" or "large"
+    }
+
+    // Fill in the Calories box: medium estimate × portion size
+    function applySize() {
+      caloriesInput.value = Math.round(mediumCalories * sizeMultipliers[getSize()]);
+    }
+
+    // Make singular and plural match: "Cookies" and "cookie" both become "cooky"
+    function simplify(word) {
+      return word.toLowerCase()
+        .replace(/([^s])s$/, "$1")
+        .replace(/ie$/, "y")
+        .replace(/oe$/, "o")
+        .replace(/(ch|sh)e$/, "$1");
+    }
+
+    function splitWords(text) {
+      return (text.toLowerCase().match(/[a-z]+/g) || []).map(simplify);
+    }
+
+    // Find the best match in knownFoods, or null if there isn't one
+    function findFood(text) {
+      const typed = splitWords(text);
+      let best = null;
+
+      for (const food of knownFoods) {
+        for (const foodName of food.names) {
+          const words = splitWords(foodName);
+          const matches = words.every(function (word) {
+            return typed.includes(word);
+          });
+          if (!matches) continue;
+
+          // More matching words wins ("banana bread" beats "banana").
+          // On a tie the later word wins ("chicken soup" is a soup).
+          const position = typed.lastIndexOf(words[words.length - 1]);
+          const score = words.length * 1000 + position;
+          if (best === null || score > best.score) {
+            const extraWords = typed.filter(function (word) {
+              return !words.includes(word) && !fillerWords.includes(word);
+            });
+            best = { food: food, name: foodName, score: score, exact: extraWords.length === 0 };
+          }
+        }
+      }
+      return best;
+    }
+
+    // Read an amount from the start: "2 eggs" is 2, "half a pizza" is 0.5.
+    // Weights such as "200g chicken" count as one portion.
+    function findAmount(text, food) {
+      const start = text.trim().toLowerCase().replace(/^(half|1\/2|½)\s*/, "0.5 ");
+      const match = start.match(/^(\d+(?:\.\d+)?)\s*(?:x\s+)?([a-z]+)/);
+      if (!match) return 1;
+
+      const amount = Number(match[1]);
+      const nextWord = simplify(match[2]);
+      const weights = ["g", "gram", "kg", "ml", "cl", "l", "litre", "liter", "oz", "ounce", "lb"];
+      const containers = ["cup", "bowl", "handful", "bag", "packet", "portion", "serving"];
+
+      if (weights.includes(nextWord)) return 1;
+      if (food.loose && !containers.includes(nextWord)) return 1;
+      if (amount <= 0 || amount > 20) return 1;
+      return amount;
+    }
+
+    function showNote(message) {
+      estimateNote.textContent = message;
+      estimateNote.hidden = false;
+    }
+
+    function clearEstimate() {
+      isEstimate = false;
+      estimateNote.hidden = true;
+      roughGuess.hidden = true;
+      roughGuessSelect.value = "";
+    }
+
+    estimateButton.addEventListener("click", function () {
+      const text = nameInput.value.trim();
+      errorMessage.hidden = true;
+      clearEstimate();
+
+      if (text === "") {
+        showError("Enter a food or drink first, then tap Estimate.");
+        nameInput.focus();
+        return;
+      }
+
+      // If you typed a size, as in "large latte", select it for you
+      const typedSize = text.toLowerCase().match(/\b(small|medium|large)\b/);
+      if (typedSize) form.elements.size.value = typedSize[1];
+
+      const match = findFood(text);
+
+      if (match === null) {
+        caloriesInput.value = "";
+        showNote("That one isn't in the list, so pick the closest type for a rough guess.");
+        roughGuess.hidden = false;
+        return;
+      }
+
+      const amount = findAmount(text, match.food);
+      mediumCalories = match.food.calories * amount;
+      isEstimate = true;
+      applySize();
+
+      const times = amount === 1 ? "" : amount + " × ";
+      let message = "Typical portion: " + times + match.food.portion +
+        ". Pick Small or Large to adjust, or type your own number.";
+
+      if (!match.exact) {
+        message = "Closest match: " + match.name + ". " + message;
+        // "chicken with rice" only matches one part, so say so
+        if (/\b(and|with)\b|[&+,]/i.test(text)) {
+          message = message + " For a mixed meal, add each part separately.";
+        }
+      }
+      showNote(message);
+    });
+
+    roughGuessSelect.addEventListener("change", function () {
+      isEstimate = roughGuessSelect.value !== "";
+      if (isEstimate) {
+        mediumCalories = Number(roughGuessSelect.value);
+        applySize();
+      } else {
+        caloriesInput.value = "";
+      }
+    });
+
+    // Changing the size updates an estimate, but never a number you typed
+    for (const sizeButton of form.elements.size) {
+      sizeButton.addEventListener("change", function () {
+        if (isEstimate) applySize();
+      });
+    }
+
+    // Typing your own number means it's no longer an estimate
+    caloriesInput.addEventListener("input", clearEstimate);
+
+    // Changing the food makes an old estimate wrong, so remove it
+    nameInput.addEventListener("input", function () {
+      if (isEstimate) caloriesInput.value = "";
+      clearEstimate();
+    });
+
+    // Turn a date into 24-hour hh:mm text, e.g. "08:05"
+    function formatTime(date) {
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      return hours + ":" + minutes;
+    }
+
+    // Show the size for small and large estimates, e.g. "Latte (large)",
+    // unless the name already says it
+    function nameWithSize(entry) {
+      if (entry.estimated && entry.size !== "medium" &&
+          !entry.name.toLowerCase().includes(entry.size)) {
+        return entry.name + " (" + entry.size + ")";
+      }
+      return entry.name;
+    }
+
+    // "~" means "about", so you can tell estimates from exact numbers
+    function caloriesText(entry) {
+      return (entry.estimated ? "~" : "") + entry.calories + " kcal";
+    }
+
+    const pastSection = document.getElementById("past-section");
+    const pastFoods = document.getElementById("past-foods");
+    const pastNote = document.getElementById("past-note");
+    const maxPastFoods = 12;
+
+    // Pick the most recent different foods from every day's entries
+    function getPastFoods() {
+      const found = new Map(); // A Map stores one value per name
+      for (const entry of entries) {
+        const key = nameWithSize(entry).toLowerCase();
+        // entries is newest first, so the first one we meet has the
+        // latest calories. Skip any older ones with the same name.
+        if (!found.has(key)) found.set(key, entry);
+        if (found.size === maxPastFoods) break;
+      }
+      // A to Z, so the buttons don't jump around when you tap one
+      return [...found.values()].sort(function (a, b) {
+        return nameWithSize(a).localeCompare(nameWithSize(b));
+      });
+    }
+
+    // Log a past food again: copy it, but with the time now
+    function addAgain(entry) {
+      entries.unshift({ ...entry, loggedAt: new Date() });
+      saveEntries();
+      render();
+      pastNote.textContent = "Added " + nameWithSize(entry) + ", " + caloriesText(entry) + ".";
+    }
+
+    function renderPastFoods() {
+      pastFoods.innerHTML = "";
+      pastNote.textContent = "";
+      for (const entry of getPastFoods()) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "+ " + nameWithSize(entry) + " · " + caloriesText(entry);
+        button.addEventListener("click", function () {
+          addAgain(entry);
+        });
+        pastFoods.append(button);
+      }
+      pastSection.hidden = entries.length === 0;
+    }
+
+    // Redraw the total and the log so they match today's entries
+    function render() {
+      const todaysEntries = entries.filter(function (entry) {
+        return isToday(entry.loggedAt);
+      });
+      let total = 0;
+      foodList.innerHTML = "";
+
+      for (const entry of todaysEntries) {
+        total = total + entry.calories;
+
+        const row = document.createElement("li");
+
+        const time = document.createElement("span");
+        time.className = "food-time";
+        time.textContent = formatTime(entry.loggedAt);
+
+        const name = document.createElement("span");
+        name.className = "food-name";
+        name.textContent = nameWithSize(entry);
+
+        const calories = document.createElement("span");
+        calories.textContent = caloriesText(entry);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", "Delete " + entry.name);
+        deleteButton.addEventListener("click", function () {
+          // Keep every entry except this one
+          entries = entries.filter(function (other) {
+            return other !== entry;
+          });
+          saveEntries();
+          render();
+        });
+
+        row.append(time, name, calories, deleteButton);
+        foodList.append(row);
+      }
+
+      totalText.textContent = total;
+      renderTarget(total);
+      renderPastFoods();
+      renderCalorieChart();
+      emptyMessage.hidden = todaysEntries.length > 0;
+      foodList.hidden = todaysEntries.length === 0;
+    }
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.hidden = false;
+    }
+
+    // Runs when you tap Add or press Enter
+    form.addEventListener("submit", function (event) {
+      event.preventDefault(); // Stop the browser from reloading the page
+
+      const name = nameInput.value.trim();
+      const calories = Number(caloriesInput.value);
+
+      if (name === "") {
+        showError("Enter a food name.");
+        nameInput.focus();
+        return;
+      }
+
+      if (caloriesInput.value === "" || calories < 0 || !Number.isInteger(calories)) {
+        showError("Enter calories as a whole number, 0 or more.");
+        caloriesInput.focus();
+        return;
+      }
+
+      errorMessage.hidden = true;
+      // unshift adds to the start of the list, so the newest food is on top
+      entries.unshift({
+        name: name,
+        calories: calories,
+        estimated: isEstimate,
+        size: getSize(),
+        loggedAt: new Date()
+      });
+      saveEntries();
+      render();
+
+      // Clear the form, ready for the next food
+      form.reset();
+      clearEstimate();
+      nameInput.focus();
+    });
+
+    // If the page stays open past midnight, start the new day's total.
+    // We check when you come back to the page, and once a minute.
+    let shownDay = new Date().toDateString();
+
+    function checkForNewDay() {
+      const today = new Date().toDateString();
+      if (today !== shownDay) {
+        shownDay = today;
+        render();
+        updateWeightDate();
+      }
+    }
+
+    document.addEventListener("visibilitychange", checkForNewDay);
+    setInterval(checkForNewDay, 60 * 1000);
+
+    // If the tracker is open in two tabs, keep them showing the same things
+    window.addEventListener("storage", function () {
+      entries = loadEntries();
+      target = loadTarget();
+      weights = loadWeights();
+      render();
+      renderWeights();
+    });
+
+    // --- Charts ---
+    // Charts are drawn as SVG: shapes placed with x (across) and y (down).
+    // plot is the area inside the axis labels.
+    const chartWidth = 340;
+    const chartHeight = 200;
+    const plot = { left: 44, right: 324, top: 18, bottom: 172 };
+
+    // Make one SVG shape, e.g. svgShape("line", { x1: 0, ... })
+    function svgShape(name, attributes, text) {
+      const shape = document.createElementNS("http://www.w3.org/2000/svg", name);
+      for (const key in attributes) shape.setAttribute(key, attributes[key]);
+      if (text !== undefined) shape.textContent = text;
+      return shape;
+    }
+
+    // Round a step up to 1, 2, 5 or 10 (times 10, 100...) for tidy axis numbers
+    function niceStep(roughStep) {
+      const power = 10 ** Math.floor(Math.log10(roughStep));
+      return [1, 2, 5, 10].find(function (n) {
+        return n * power >= roughStep;
+      }) * power;
+    }
+
+    // Clear the chart, draw the horizontal lines and their numbers, and
+    // return a function that turns a value into a height on the chart
+    function startChart(svg, lowest, highest) {
+      const step = niceStep((highest - lowest) / 4);
+      const bottom = Math.floor(lowest / step) * step;
+      const lines = Math.ceil((highest - bottom) / step);
+      const top = bottom + lines * step;
+
+      function yFor(value) {
+        return plot.bottom - (value - bottom) / (top - bottom) * (plot.bottom - plot.top);
+      }
+
+      svg.innerHTML = "";
+      svg.setAttribute("viewBox", "0 0 " + chartWidth + " " + chartHeight);
+      for (let i = 0; i <= lines; i++) {
+        const value = Math.round((bottom + i * step) * 10) / 10;
+        const y = yFor(value);
+        svg.append(
+          svgShape("line", { class: "grid", x1: plot.left, x2: plot.right, y1: y, y2: y }),
+          svgShape("text", { x: plot.left - 6, y: y + 4, "text-anchor": "end" }, value.toLocaleString("en-GB"))
+        );
+      }
+      return yFor;
+    }
+
+    // Let people tap, hover or use the arrow keys to pick a point.
+    // xs holds each point's x position. select(index) shows that point and
+    // returns its description.
+    function makeSelectable(svg, xs, select) {
+      let current = xs.length - 1; // Start on the most recent
+
+      function choose(index) {
+        current = Math.max(0, Math.min(xs.length - 1, index));
+        svg.setAttribute("aria-valuemin", 0);
+        svg.setAttribute("aria-valuemax", xs.length - 1);
+        svg.setAttribute("aria-valuenow", current);
+        svg.setAttribute("aria-valuetext", select(current));
+      }
+
+      function chooseNearest(event) {
+        const box = svg.getBoundingClientRect();
+        const x = (event.clientX - box.left) * chartWidth / box.width;
+        let nearest = 0;
+        xs.forEach(function (pointX, index) {
+          if (Math.abs(pointX - x) < Math.abs(xs[nearest] - x)) nearest = index;
+        });
+        choose(nearest);
+      }
+
+      svg.onpointerdown = chooseNearest;
+      svg.onpointermove = chooseNearest;
+      svg.onkeydown = function (event) {
+        if (event.key === "ArrowLeft") choose(current - 1);
+        else if (event.key === "ArrowRight") choose(current + 1);
+        else return;
+        event.preventDefault(); // Don't scroll the page as well
+      };
+      choose(current);
+    }
+
+    // --- Calorie chart ---
+    const chartViews = {
+      daily: { count: 14, labelEvery: 4, caption: "Total kcal each day, last 14 days" },
+      weekly: { count: 12, labelEvery: 3, caption: "Average kcal per logged day, last 12 weeks" },
+      monthly: { count: 12, labelEvery: 2, caption: "Average kcal per logged day, last 12 months" }
+    };
+
+    // Split recent time into days, weeks (from Monday) or months, oldest first
+    function getPeriods(view) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const day = now.getDate();
+      const daysSinceMonday = (now.getDay() + 6) % 7;
+      const periods = [];
+
+      for (let ago = chartViews[view].count - 1; ago >= 0; ago--) {
+        let start, end, name, label;
+        if (view === "daily") {
+          start = new Date(year, month, day - ago);
+          end = new Date(year, month, day - ago + 1);
+          name = formatDate(dateText(start));
+        } else if (view === "weekly") {
+          const monday = day - daysSinceMonday - ago * 7;
+          start = new Date(year, month, monday);
+          end = new Date(year, month, monday + 7);
+          name = "Week of " + formatDate(dateText(start));
+        } else {
+          start = new Date(year, month - ago, 1);
+          end = new Date(year, month - ago + 1, 1);
+          name = start.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+        }
+        label = start.toLocaleDateString("en-GB",
+          view === "monthly" ? { month: "short" } : { day: "numeric", month: "short" });
+
+        // Days with nothing logged are left out, so they don't drag down
+        // the average. For daily there's only one day, so it's the total.
+        let total = 0;
+        const loggedDays = new Set(); // A Set ignores repeats
+        for (const entry of entries) {
+          if (entry.loggedAt >= start && entry.loggedAt < end) {
+            total = total + entry.calories;
+            loggedDays.add(dateText(entry.loggedAt));
+          }
+        }
+        const days = loggedDays.size;
+        periods.push({ name: name, label: label, days: days,
+          calories: days === 0 ? null : Math.round(total / days) });
+      }
+      return periods;
+    }
+
+    // Always two lines ("\n" starts a new one), so the page doesn't jump
+    // as you slide along the chart
+    function describePeriod(period, view) {
+      if (period.days === 0) return period.name + "\nNothing logged";
+      const amount = period.calories.toLocaleString("en-GB") + " kcal";
+      if (view === "daily") return period.name + "\n" + amount;
+      return period.name + "\n" + amount + " a day, " + period.days +
+        (period.days === 1 ? " day" : " days") + " logged";
+    }
+
+    function renderCalorieChart() {
+      const hasEntries = entries.length > 0;
+      document.getElementById("calorie-chart-empty").hidden = hasEntries;
+      document.getElementById("calorie-chart-area").hidden = !hasEntries;
+      if (!hasEntries) return;
+
+      const view = document.querySelector('input[name="chart-view"]:checked').value;
+      const settings = chartViews[view];
+      const periods = getPeriods(view);
+      const svg = document.getElementById("calorie-chart");
+      document.getElementById("calorie-caption").textContent = settings.caption;
+
+      const highest = Math.max(100, target, ...periods.map(function (period) {
+        return period.calories || 0;
+      }));
+      const yFor = startChart(svg, 0, highest);
+
+      const slotWidth = (plot.right - plot.left) / periods.length;
+      const barWidth = Math.min(24, slotWidth - 4);
+      const xs = periods.map(function (period, index) {
+        return plot.left + slotWidth * (index + 0.5);
+      });
+
+      // A pale stripe behind the chosen bar
+      const slot = svgShape("rect", { class: "slot", y: plot.top, width: slotWidth, height: plot.bottom - plot.top });
+      svg.prepend(slot);
+
+      const bars = periods.map(function (period, index) {
+        // Count labels back from the newest, so the latest always has one
+        if ((periods.length - 1 - index) % settings.labelEvery === 0) {
+          svg.append(svgShape("text", { x: xs[index], y: plot.bottom + 18, "text-anchor": "middle" }, period.label));
+        }
+        if (!period.calories) return null;
+
+        // Draw up one side, round the two top corners, and down the other
+        const x = xs[index] - barWidth / 2;
+        const y = yFor(period.calories);
+        const r = Math.min(4, plot.bottom - y);
+        const bar = svgShape("path", { class: "bar",
+          d: `M${x},${plot.bottom} V${y + r} Q${x},${y} ${x + r},${y} H${x + barWidth - r} ` +
+             `Q${x + barWidth},${y} ${x + barWidth},${y + r} V${plot.bottom} Z` });
+        svg.append(bar);
+        return bar;
+      });
+
+      if (target > 0) {
+        const y = yFor(target);
+        svg.append(
+          // A white line underneath keeps the dashes visible over the bars
+          svgShape("line", { class: "target-halo", x1: plot.left, x2: plot.right, y1: y, y2: y }),
+          svgShape("line", { class: "target-line", x1: plot.left, x2: plot.right, y1: y, y2: y }),
+          svgShape("text", { x: plot.right, y: 10, "text-anchor": "end" },
+            "Dashed line: target " + target.toLocaleString("en-GB"))
+        );
+      }
+
+      makeSelectable(svg, xs, function (chosen) {
+        slot.setAttribute("x", plot.left + slotWidth * chosen);
+        bars.forEach(function (bar, index) {
+          if (bar) bar.classList.toggle("selected", index === chosen);
+        });
+        const description = describePeriod(periods[chosen], view);
+        document.getElementById("calorie-readout").textContent = description;
+        return description;
+      });
+
+      // The same numbers as a table, newest first
+      const table = document.getElementById("calorie-table");
+      table.innerHTML = "";
+      const heading = table.insertRow();
+      for (const text of ["Date", view === "daily" ? "kcal" : "kcal a day"]) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = text;
+        heading.append(cell);
+      }
+      for (const period of [...periods].reverse()) {
+        const row = table.insertRow();
+        row.insertCell().textContent = period.name;
+        row.insertCell().textContent = period.days === 0 ? "–" : period.calories.toLocaleString("en-GB");
+      }
+    }
+
+    document.getElementById("chart-views").addEventListener("change", renderCalorieChart);
+
+    // --- Weight chart ---
+    function renderWeightChart() {
+      const area = document.getElementById("weight-chart-area");
+      area.hidden = weights.length < 2;
+      if (area.hidden) return;
+
+      const points = [...weights].reverse(); // Oldest first, left to right
+      const kgs = points.map(function (point) { return point.kg; });
+      let lowest = Math.min(...kgs);
+      let highest = Math.max(...kgs);
+      // Always show at least 2 kg, so tiny changes don't look dramatic
+      const spare = Math.max(0, 2 - (highest - lowest)) / 2;
+      lowest = lowest - spare;
+      highest = highest + spare;
+
+      const svg = document.getElementById("weight-chart");
+      const yFor = startChart(svg, lowest, highest);
+
+      // Space points by date, so a two-week gap looks longer than a day
+      const times = points.map(function (point) { return new Date(point.date).getTime(); });
+      const firstTime = times[0];
+      const lastTime = times[times.length - 1];
+      const xs = times.map(function (time) {
+        return plot.left + 8 + (time - firstTime) / (lastTime - firstTime) * (plot.right - plot.left - 16);
+      });
+
+      const crosshair = svgShape("line", { class: "crosshair", y1: plot.top, y2: plot.bottom });
+      svg.append(
+        crosshair,
+        svgShape("polyline", { class: "line", points: points.map(function (point, index) {
+          return xs[index] + "," + yFor(point.kg);
+        }).join(" ") }),
+        svgShape("text", { x: plot.left, y: plot.bottom + 18 }, formatDate(points[0].date)),
+        svgShape("text", { x: plot.right, y: plot.bottom + 18, "text-anchor": "end" }, formatDate(points[points.length - 1].date))
+      );
+
+      // With lots of points, dots would hide the line, so leave them out
+      if (points.length <= 30) {
+        points.forEach(function (point, index) {
+          svg.append(svgShape("circle", { class: "dot", cx: xs[index], cy: yFor(point.kg), r: 5 }));
+        });
+      }
+      const chosenDot = svgShape("circle", { class: "dot", r: 7 });
+      svg.append(chosenDot);
+
+      makeSelectable(svg, xs, function (chosen) {
+        crosshair.setAttribute("x1", xs[chosen]);
+        crosshair.setAttribute("x2", xs[chosen]);
+        chosenDot.setAttribute("cx", xs[chosen]);
+        chosenDot.setAttribute("cy", yFor(points[chosen].kg));
+        const description = formatDate(points[chosen].date) + ": " + points[chosen].kg + " kg";
+        document.getElementById("weight-readout").textContent = description;
+        return description;
+      });
+    }
+
+    // --- Weight ---
+    // One weight per date, newest first: { date: "2026-12-30", kg: 70.5 }
+    const weightsKey = "calorie-tracker-weights";
+    const weightForm = document.getElementById("weight-form");
+    const weightDate = document.getElementById("weight-date");
+    const weightKg = document.getElementById("weight-kg");
+    const weightError = document.getElementById("weight-error");
+    const weightSummary = document.getElementById("weight-summary");
+    const weightList = document.getElementById("weight-list");
+    let weights = loadWeights();
+
+    function loadWeights() {
+      try {
+        return JSON.parse(localStorage.getItem(weightsKey)) || [];
+      } catch (error) {
+        console.error("Could not load saved weights", error);
+        return [];
+      }
+    }
+
+    function saveWeights() {
+      try {
+        localStorage.setItem(weightsKey, JSON.stringify(weights));
+      } catch (error) {
+        console.error("Could not save weights", error);
+        showWeightError("Your browser couldn't save this change. It will be lost when you close the page.");
+      }
+    }
+
+    function showWeightError(message) {
+      weightError.textContent = message;
+      weightError.hidden = false;
+    }
+
+    // Turn a date into "2026-12-30", the format date boxes use
+    function dateText(date) {
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return date.getFullYear() + "-" + month + "-" + day;
+    }
+
+    function todayText() {
+      return dateText(new Date());
+    }
+
+    // Start the date box on today, and don't allow future dates.
+    // If you've picked another date, leave it alone.
+    function updateWeightDate() {
+      if (weightDate.value === weightDate.max) weightDate.value = todayText();
+      weightDate.max = todayText();
+    }
+
+    // Turn "2026-12-30" into something like "30 Dec 2026"
+    function formatDate(text) {
+      const [year, month, day] = text.split("-").map(Number);
+      return new Date(year, month - 1, day).toLocaleDateString("en-GB",
+        { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    // The change between two weights, to 1 decimal place.
+    // Rounding hides tiny errors: computers make 80.3 - 80.1 slightly off 0.2
+    function difference(newer, older) {
+      return Math.round((newer.kg - older.kg) * 10) / 10;
+    }
+
+    function renderWeights() {
+      renderWeightChart();
+      weightList.innerHTML = "";
+      weightList.hidden = weights.length === 0;
+      weightSummary.hidden = weights.length === 0;
+      if (weights.length === 0) return;
+
+      const latest = weights[0];
+      const first = weights[weights.length - 1];
+      const overall = difference(latest, first);
+      document.getElementById("latest-weight").textContent = latest.kg + " kg";
+
+      let changeText = "Add a weight on another day to see your change.";
+      if (weights.length > 1) {
+        const since = " since " + formatDate(first.date);
+        if (overall === 0) changeText = "No change" + since;
+        else if (overall < 0) changeText = "Down " + -overall + " kg" + since;
+        else changeText = "Up " + overall + " kg" + since;
+      }
+      document.getElementById("weight-change").textContent = changeText;
+
+      weights.forEach(function (weight, index) {
+        const row = document.createElement("li");
+
+        const date = document.createElement("span");
+        date.className = "food-name";
+        date.textContent = formatDate(weight.date);
+
+        const kg = document.createElement("span");
+        kg.textContent = weight.kg + " kg";
+
+        // Compare with the next one in the list, which is the date before
+        const change = document.createElement("span");
+        change.className = "weight-difference";
+        const previous = weights[index + 1];
+        if (previous) {
+          const amount = difference(weight, previous);
+          if (amount === 0) change.textContent = "±0";
+          else change.textContent = (amount > 0 ? "+" : "−") + Math.abs(amount);
+        }
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", "Delete weight for " + formatDate(weight.date));
+        deleteButton.addEventListener("click", function () {
+          weights = weights.filter(function (other) {
+            return other !== weight;
+          });
+          saveWeights();
+          renderWeights();
+        });
+
+        row.append(date, change, kg, deleteButton);
+        weightList.append(row);
+      });
+    }
+
+    weightForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const date = weightDate.value;
+      const kg = Math.round(Number(weightKg.value) * 10) / 10;
+
+      if (date === "" || date > todayText()) {
+        showWeightError("Choose a date that isn't in the future.");
+        return;
+      }
+      if (!(kg >= 30 && kg <= 300)) {
+        showWeightError("Enter your weight in kg, from 30 to 300.");
+        weightKg.focus();
+        return;
+      }
+
+      weightError.hidden = true;
+      // Saving a date twice replaces the old weight
+      weights = weights.filter(function (other) {
+        return other.date !== date;
+      });
+      weights.push({ date: date, kg: kg });
+      // Dates written year-month-day sort correctly as plain text
+      weights.sort(function (a, b) {
+        return b.date.localeCompare(a.date);
+      });
+      saveWeights();
+      renderWeights();
+
+      weightKg.value = "";
+      weightDate.value = todayText();
+    });
+
+    updateWeightDate();
+    renderWeights();
+
+    // --- CSV export ---
+    // A CSV file is plain text: one line per row, commas between columns.
+
+    // A comma inside a food name would look like a new column, so names with
+    // commas, quotes or line breaks go inside quotes. A quote is doubled.
+    function csvCell(value) {
+      const text = String(value);
+      if (/[",\r\n]/.test(text)) {
+        return '"' + text.replaceAll('"', '""') + '"';
+      }
+      return text;
+    }
+
+    function makeCsv(rows) {
+      return rows.map(function (row) {
+        return row.map(csvCell).join(",");
+      }).join("\r\n");
+    }
+
+    function foodCsv() {
+      const rows = [["Date", "Time", "Item", "Size", "Calories", "Estimated"]];
+      // entries is newest first. Spreadsheets are easier to read oldest first.
+      for (const entry of [...entries].reverse()) {
+        rows.push([
+          dateText(entry.loggedAt),
+          formatTime(entry.loggedAt),
+          entry.name,
+          entry.estimated ? entry.size : "", // Size only affects estimates
+          entry.calories,
+          entry.estimated ? "yes" : "no"
+        ]);
+      }
+      return makeCsv(rows);
+    }
+
+    function weightCsv() {
+      const rows = [["Date", "Weight (kg)"]];
+      for (const weight of [...weights].reverse()) {
+        rows.push([weight.date, weight.kg]);
+      }
+      return makeCsv(rows);
+    }
+
+    // Make a file in the browser and download it with a temporary link.
+    // "\uFEFF" at the start tells Excel to read accents like é correctly.
+    function downloadCsv(name, csv) {
+      const file = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = "calorie-tracker-" + name + "-" + todayText() + ".csv";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      // Free the memory once the download has had time to start
+      setTimeout(function () {
+        URL.revokeObjectURL(link.href);
+      }, 60 * 1000);
+    }
+
+    const exportNote = document.getElementById("export-note");
+
+    document.getElementById("export-food").addEventListener("click", function () {
+      if (entries.length === 0) {
+        exportNote.textContent = "There's no food to export yet.";
+        return;
+      }
+      downloadCsv("food", foodCsv());
+      exportNote.textContent = "Food entries exported: " + entries.length + ". Check your downloads.";
+    });
+
+    document.getElementById("export-weight").addEventListener("click", function () {
+      if (weights.length === 0) {
+        exportNote.textContent = "There are no weights to export yet.";
+        return;
+      }
+      downloadCsv("weight", weightCsv());
+      exportNote.textContent = "Weights exported: " + weights.length + ". Check your downloads.";
+    });
+
+    // Show the saved entries as soon as the page opens
+    render();
+  </script>
+</body>
+</html>
