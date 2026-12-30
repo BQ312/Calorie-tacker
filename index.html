@@ -182,6 +182,51 @@
       background: #e3f3ea;
     }
 
+    #speak-button {
+      margin-bottom: 12px;
+    }
+
+    /* Red while the microphone is on, so it's obvious */
+    #speak-button.listening {
+      background: #b42318;
+    }
+
+    /* The checklist shown when you mention several foods */
+    #found-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #found-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-top: 1px solid #e4e7eb;
+    }
+
+    #found-list label {
+      margin: 0;
+    }
+
+    #found-list input {
+      width: 84px;
+      margin: 0;
+    }
+
+    .found-note {
+      display: block;
+      color: #52606d;
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    #found-total {
+      margin: 8px 0 12px;
+      font-weight: 600;
+    }
+
     .note {
       margin: 0 0 12px;
       color: #52606d;
@@ -411,18 +456,24 @@
     <h2>Add food or drink</h2>
     <!-- novalidate: we show our own error message instead of the browser's -->
     <form id="food-form" novalidate>
+      <button type="button" id="speak-button">Speak</button>
+      <p class="note" id="speak-note" role="status" hidden></p>
+
       <label for="food-name">Item</label>
       <input id="food-name" type="text" placeholder="e.g. Banana" autocomplete="off">
 
-      <fieldset class="sizes">
-        <legend>Portion size</legend>
-        <label><input type="radio" name="size" value="small">Small</label>
-        <label><input type="radio" name="size" value="medium" checked>Medium</label>
-        <label><input type="radio" name="size" value="large">Large</label>
-      </fieldset>
+      <!-- Hidden while the checklist of several foods is showing -->
+      <div id="single-food">
+        <fieldset class="sizes">
+          <legend>Portion size</legend>
+          <label><input type="radio" name="size" value="small">Small</label>
+          <label><input type="radio" name="size" value="medium" checked>Medium</label>
+          <label><input type="radio" name="size" value="large">Large</label>
+        </fieldset>
 
-      <label for="food-calories">Calories</label>
-      <input id="food-calories" type="number" inputmode="numeric" min="0" placeholder="e.g. 105">
+        <label for="food-calories">Calories</label>
+        <input id="food-calories" type="number" inputmode="numeric" min="0" placeholder="e.g. 105">
+      </div>
 
       <button type="button" id="estimate-button">Estimate calories</button>
       <p class="note" id="estimate-note" role="status" hidden></p>
@@ -440,6 +491,12 @@
           <option value="140">Sugary or alcoholic drink (140)</option>
           <option value="300">Creamy drink or milkshake (300)</option>
         </select>
+      </div>
+
+      <!-- Only shown when you mention more than one food -->
+      <div id="found-foods" hidden>
+        <ul id="found-list"></ul>
+        <p id="found-total"></p>
       </div>
 
       <button type="submit" id="add-button">Add</button>
@@ -536,49 +593,51 @@
 
     // Typical calories for common foods and drinks. These are rough averages.
     // To add your own, copy a line: names it might be called, portion, calories.
+    // weight is how many grams (or ml for drinks) one portion is, so that
+    // "200g chicken" can be worked out. Leave it out if you don't know it.
     // loose: true means a number in front isn't a number of portions
     // ("10 almonds" is not 10 handfuls).
     const knownFoods = [
       // Fruit and vegetables
-      { names: ["apple"], portion: "1 medium", calories: 95 },
-      { names: ["banana"], portion: "1 medium", calories: 105 },
-      { names: ["orange"], portion: "1 medium", calories: 65 },
-      { names: ["pear"], portion: "1 medium", calories: 100 },
-      { names: ["peach", "nectarine"], portion: "1 medium", calories: 60 },
-      { names: ["mango"], portion: "1 whole", calories: 200 },
-      { names: ["grapes"], portion: "1 cup", calories: 105, loose: true },
-      { names: ["strawberries"], portion: "1 cup", calories: 50, loose: true },
-      { names: ["blueberries", "raspberries"], portion: "1 cup", calories: 80, loose: true },
-      { names: ["avocado"], portion: "1 whole", calories: 240 },
-      { names: ["carrot"], portion: "1 medium", calories: 25 },
-      { names: ["tomato"], portion: "1 medium", calories: 20 },
-      { names: ["broccoli", "vegetables", "veg"], portion: "1 cup", calories: 55 },
-      { names: ["side salad", "salad"], portion: "1 side salad, light dressing", calories: 100 },
-      { names: ["chicken salad", "caesar salad"], portion: "1 main-size bowl", calories: 450 },
+      { names: ["apple"], portion: "1 medium", calories: 95, weight: 180 },
+      { names: ["banana"], portion: "1 medium", calories: 105, weight: 118 },
+      { names: ["orange"], portion: "1 medium", calories: 65, weight: 130 },
+      { names: ["pear"], portion: "1 medium", calories: 100, weight: 178 },
+      { names: ["peach", "nectarine"], portion: "1 medium", calories: 60, weight: 150 },
+      { names: ["mango"], portion: "1 whole", calories: 200, weight: 330 },
+      { names: ["grapes"], portion: "1 cup", calories: 105, weight: 150, loose: true },
+      { names: ["strawberries"], portion: "1 cup", calories: 50, weight: 150, loose: true },
+      { names: ["blueberries", "raspberries"], portion: "1 cup", calories: 80, weight: 145, loose: true },
+      { names: ["avocado"], portion: "1 whole", calories: 240, weight: 150 },
+      { names: ["carrot"], portion: "1 medium", calories: 25, weight: 60 },
+      { names: ["tomato"], portion: "1 medium", calories: 20, weight: 120 },
+      { names: ["broccoli", "vegetables", "veg"], portion: "1 cup", calories: 55, weight: 155 },
+      { names: ["side salad", "salad"], portion: "1 side salad, light dressing", calories: 100, weight: 100 },
+      { names: ["chicken salad", "caesar salad"], portion: "1 main-size bowl", calories: 450, weight: 350 },
 
       // Breakfast
-      { names: ["egg", "boiled egg", "poached egg"], portion: "1 large", calories: 75 },
-      { names: ["fried egg"], portion: "1 large", calories: 90 },
-      { names: ["scrambled eggs", "omelette", "omelet"], portion: "2 eggs' worth", calories: 200, loose: true },
-      { names: ["toast", "bread"], portion: "1 slice, plain", calories: 90 },
-      { names: ["buttered toast", "toast butter"], portion: "1 slice", calories: 130 },
+      { names: ["egg", "boiled egg", "poached egg"], portion: "1 large", calories: 75, weight: 50 },
+      { names: ["fried egg"], portion: "1 large", calories: 90, weight: 46 },
+      { names: ["scrambled eggs", "omelette", "omelet"], portion: "2 eggs' worth", calories: 200, weight: 130, loose: true },
+      { names: ["toast", "bread"], portion: "1 slice, plain", calories: 90, weight: 35 },
+      { names: ["buttered toast", "toast butter", "bread butter"], portion: "1 slice", calories: 130, weight: 40 },
       { names: ["avocado toast"], portion: "1 slice", calories: 230 },
-      { names: ["bagel"], portion: "1 plain", calories: 270 },
-      { names: ["croissant"], portion: "1 medium", calories: 250 },
+      { names: ["bagel"], portion: "1 plain", calories: 270, weight: 100 },
+      { names: ["croissant"], portion: "1 medium", calories: 250, weight: 60 },
       { names: ["porridge", "oatmeal", "oats"], portion: "1 bowl", calories: 220 },
       { names: ["cereal"], portion: "1 bowl with milk", calories: 220 },
       { names: ["granola", "muesli"], portion: "1 bowl with milk", calories: 350 },
-      { names: ["pancake"], portion: "1 medium", calories: 100 },
-      { names: ["yogurt", "yoghurt"], portion: "1 small pot", calories: 120 },
-      { names: ["bacon"], portion: "1 rasher", calories: 60 },
-      { names: ["sausage"], portion: "1 sausage", calories: 170 },
+      { names: ["pancake"], portion: "1 medium", calories: 100, weight: 40 },
+      { names: ["yogurt", "yoghurt"], portion: "1 small pot", calories: 120, weight: 125 },
+      { names: ["bacon"], portion: "1 rasher", calories: 60, weight: 20 },
+      { names: ["sausage"], portion: "1 sausage", calories: 170, weight: 57 },
 
       // Meals
       { names: ["sandwich"], portion: "1 sandwich", calories: 400 },
       { names: ["wrap"], portion: "1 wrap", calories: 450 },
-      { names: ["soup"], portion: "1 bowl", calories: 170 },
-      { names: ["pizza"], portion: "1 whole medium pizza", calories: 1100 },
-      { names: ["pizza slice"], portion: "1 large slice", calories: 285 },
+      { names: ["soup"], portion: "1 bowl", calories: 170, weight: 300 },
+      { names: ["pizza"], portion: "1 whole medium pizza", calories: 1100, weight: 420 },
+      { names: ["pizza slice"], portion: "1 large slice", calories: 285, weight: 107 },
       { names: ["burger", "hamburger"], portion: "1 burger", calories: 450 },
       { names: ["cheeseburger"], portion: "1 burger", calories: 500 },
       { names: ["hot dog"], portion: "1 with bun", calories: 300 },
@@ -586,80 +645,97 @@
       { names: ["burrito"], portion: "1 large", calories: 750 },
       { names: ["kebab", "doner kebab"], portion: "1 kebab", calories: 750 },
       { names: ["pasta", "spaghetti"], portion: "1 plate with tomato sauce", calories: 450 },
-      { names: ["bolognese", "spag bol"], portion: "1 plate with pasta", calories: 600 },
-      { names: ["carbonara"], portion: "1 plate with pasta", calories: 750 },
-      { names: ["lasagne", "lasagna"], portion: "1 serving", calories: 500 },
-      { names: ["mac cheese", "macaroni cheese"], portion: "1 bowl", calories: 500 },
+      { names: ["bolognese", "spag bol"], portion: "1 plate with pasta", calories: 600, weight: 400 },
+      { names: ["carbonara"], portion: "1 plate with pasta", calories: 750, weight: 400 },
+      { names: ["lasagne", "lasagna"], portion: "1 serving", calories: 500, weight: 350 },
+      { names: ["mac cheese", "macaroni cheese"], portion: "1 bowl", calories: 500, weight: 330 },
       { names: ["fish chips"], portion: "1 takeaway serving", calories: 950 },
-      { names: ["curry"], portion: "1 serving, no rice", calories: 450 },
+      { names: ["curry"], portion: "1 serving, no rice", calories: 450, weight: 350 },
       { names: ["curry rice"], portion: "1 plate", calories: 700 },
-      { names: ["stir fry"], portion: "1 plate, no rice", calories: 350 },
+      { names: ["stir fry"], portion: "1 plate, no rice", calories: 350, weight: 350 },
       { names: ["noodles", "ramen"], portion: "1 bowl", calories: 450 },
       { names: ["sushi"], portion: "1 piece", calories: 45 },
-      { names: ["chilli", "chili"], portion: "1 bowl, no rice", calories: 350 },
+      { names: ["chilli", "chili"], portion: "1 bowl, no rice", calories: 350, weight: 300 },
       { names: ["roast dinner"], portion: "1 plate", calories: 800 },
 
+      { names: ["pie"], portion: "1 individual pie", calories: 500 },
+      { names: ["quiche"], portion: "1 slice", calories: 400 },
+      { names: ["toastie"], portion: "1 toastie", calories: 450 },
+      { names: ["bacon roll", "sausage roll"], portion: "1 roll", calories: 350 },
+
       // Parts of a meal
-      { names: ["chicken", "chicken breast"], portion: "1 cooked breast", calories: 250 },
-      { names: ["chicken nugget"], portion: "1 nugget", calories: 45 },
+      { names: ["chicken", "chicken breast"], portion: "1 cooked breast", calories: 250, weight: 150 },
+      { names: ["chicken nugget"], portion: "1 nugget", calories: 45, weight: 16 },
       { names: ["chicken wing"], portion: "1 wing", calories: 90 },
-      { names: ["steak"], portion: "1 medium steak", calories: 500 },
-      { names: ["salmon"], portion: "1 fillet", calories: 280 },
-      { names: ["tuna"], portion: "1 small tin, drained", calories: 120 },
-      { names: ["fish"], portion: "1 plain cooked fillet", calories: 180 },
-      { names: ["rice"], portion: "1 cup cooked", calories: 205 },
-      { names: ["fried rice"], portion: "1 cup", calories: 330 },
-      { names: ["fries", "chips"], portion: "1 medium serving, hot", calories: 350, loose: true },
-      { names: ["potato", "baked potato", "jacket potato"], portion: "1 medium, plain", calories: 160 },
-      { names: ["mashed potato", "mash"], portion: "1 cup", calories: 230 },
-      { names: ["baked beans", "beans"], portion: "half a tin", calories: 165, loose: true },
-      { names: ["cheese"], portion: "1 thick slice (30 g)", calories: 120 },
-      { names: ["butter"], portion: "1 teaspoon", calories: 35 },
-      { names: ["peanut butter"], portion: "1 tablespoon", calories: 95 },
-      { names: ["hummus", "houmous"], portion: "2 tablespoons", calories: 80, loose: true },
-      { names: ["mayonnaise", "mayo"], portion: "1 tablespoon", calories: 95 },
+      { names: ["steak"], portion: "1 medium steak", calories: 500, weight: 225 },
+      { names: ["salmon"], portion: "1 fillet", calories: 280, weight: 140 },
+      { names: ["tuna"], portion: "1 small tin, drained", calories: 120, weight: 110 },
+      { names: ["fish"], portion: "1 plain cooked fillet", calories: 180, weight: 150 },
+      { names: ["rice"], portion: "1 cup cooked", calories: 205, weight: 160 },
+      { names: ["fried rice"], portion: "1 cup", calories: 330, weight: 180 },
+      { names: ["fries", "chips"], portion: "1 medium serving, hot", calories: 350, weight: 115, loose: true },
+      { names: ["potato", "baked potato", "jacket potato"], portion: "1 medium, plain", calories: 160, weight: 170 },
+      { names: ["mashed potato", "mash"], portion: "1 cup", calories: 230, weight: 210 },
+      { names: ["baked beans", "beans"], portion: "half a tin", calories: 165, weight: 207, loose: true },
+      { names: ["cheese"], portion: "1 thick slice (30 g)", calories: 120, weight: 30 },
+      { names: ["butter"], portion: "1 teaspoon", calories: 35, weight: 5 },
+      { names: ["peanut butter"], portion: "1 tablespoon", calories: 95, weight: 16 },
+      { names: ["hummus", "houmous"], portion: "2 tablespoons", calories: 80, weight: 30, loose: true },
+      { names: ["mayonnaise", "mayo"], portion: "1 tablespoon", calories: 95, weight: 14 },
+
+      { names: ["ham"], portion: "1 slice", calories: 35, weight: 30 },
+      { names: ["jam", "honey", "marmalade"], portion: "1 tablespoon", calories: 50, weight: 20 },
+      { names: ["sugar"], portion: "1 teaspoon", calories: 16, weight: 4 },
+      { names: ["cream"], portion: "2 tablespoons", calories: 100, weight: 30, loose: true },
+      { names: ["ketchup"], portion: "1 tablespoon", calories: 17, weight: 17 },
+      { names: ["gravy"], portion: "1 small ladle", calories: 30 },
+      { names: ["tin beans", "tin baked beans"], portion: "1 whole tin", calories: 330, weight: 415 },
 
       // Snacks and sweets
-      { names: ["crisps", "potato chips"], portion: "1 small bag", calories: 130, loose: true },
-      { names: ["popcorn"], portion: "1 small bag", calories: 120, loose: true },
-      { names: ["nuts", "almonds", "peanuts", "cashews"], portion: "1 handful", calories: 170, loose: true },
-      { names: ["chocolate", "chocolate bar"], portion: "1 standard bar", calories: 230 },
-      { names: ["biscuit", "cookie"], portion: "1 medium", calories: 80 },
-      { names: ["brownie"], portion: "1 square", calories: 250 },
-      { names: ["cake"], portion: "1 slice", calories: 350 },
-      { names: ["banana bread"], portion: "1 slice", calories: 230 },
-      { names: ["muffin"], portion: "1 large", calories: 400 },
-      { names: ["doughnut", "donut"], portion: "1 doughnut", calories: 250 },
-      { names: ["apple pie"], portion: "1 slice", calories: 350 },
-      { names: ["ice cream"], portion: "1 scoop", calories: 140 },
-      { names: ["protein bar"], portion: "1 bar", calories: 210 },
-      { names: ["cereal bar", "granola bar"], portion: "1 bar", calories: 130 },
+      { names: ["crisps", "potato chips"], portion: "1 small bag", calories: 130, weight: 25, loose: true },
+      { names: ["popcorn"], portion: "1 small bag", calories: 120, weight: 25, loose: true },
+      { names: ["nuts", "almonds", "peanuts", "cashews"], portion: "1 handful", calories: 170, weight: 28, loose: true },
+      { names: ["chocolate", "chocolate bar"], portion: "1 standard bar", calories: 230, weight: 45 },
+      { names: ["biscuit", "cookie"], portion: "1 medium", calories: 80, weight: 16 },
+      { names: ["brownie"], portion: "1 square", calories: 250, weight: 60 },
+      { names: ["cake"], portion: "1 slice", calories: 350, weight: 90 },
+      { names: ["banana bread"], portion: "1 slice", calories: 230, weight: 70 },
+      { names: ["muffin"], portion: "1 large", calories: 400, weight: 110 },
+      { names: ["doughnut", "donut"], portion: "1 doughnut", calories: 250, weight: 60 },
+      { names: ["apple pie"], portion: "1 slice", calories: 350, weight: 125 },
+      { names: ["ice cream"], portion: "1 scoop", calories: 140, weight: 66 },
+      { names: ["protein bar"], portion: "1 bar", calories: 210, weight: 60 },
+      { names: ["cereal bar", "granola bar"], portion: "1 bar", calories: 130, weight: 32 },
       { names: ["rice cake"], portion: "1 cake", calories: 35 },
 
       // Drinks
-      { names: ["water", "sparkling water"], portion: "1 glass", calories: 0 },
-      { names: ["black coffee", "coffee", "espresso", "americano"], portion: "1 cup, no milk or sugar", calories: 2 },
-      { names: ["coffee milk", "white coffee", "flat white"], portion: "1 small cup", calories: 60 },
-      { names: ["latte"], portion: "1 medium", calories: 190 },
-      { names: ["cappuccino"], portion: "1 medium", calories: 120 },
-      { names: ["mocha"], portion: "1 medium", calories: 290 },
-      { names: ["black tea", "green tea", "herbal tea"], portion: "1 cup", calories: 2 },
-      { names: ["tea"], portion: "1 cup with a splash of milk", calories: 15 },
-      { names: ["hot chocolate"], portion: "1 mug", calories: 200 },
-      { names: ["milk"], portion: "1 glass (250 ml), semi-skimmed", calories: 125 },
-      { names: ["oat milk"], portion: "1 glass (250 ml)", calories: 115 },
-      { names: ["almond milk"], portion: "1 glass (250 ml), unsweetened", calories: 35 },
-      { names: ["orange juice", "apple juice", "juice"], portion: "1 glass (250 ml)", calories: 115 },
-      { names: ["smoothie"], portion: "1 medium", calories: 220 },
-      { names: ["milkshake"], portion: "1 medium", calories: 450 },
+      { names: ["water", "sparkling water"], portion: "1 glass", calories: 0, weight: 250 },
+      { names: ["black coffee", "coffee", "espresso", "americano"], portion: "1 cup, no milk or sugar", calories: 2, weight: 240 },
+      { names: ["coffee milk", "white coffee", "flat white", "americano milk", "espresso milk"], portion: "1 small cup", calories: 60, weight: 220 },
+      { names: ["latte"], portion: "1 medium", calories: 190, weight: 350 },
+      { names: ["oat latte", "oat milk latte"], portion: "1 medium", calories: 170, weight: 350 },
+      { names: ["almond latte", "almond milk latte"], portion: "1 medium", calories: 100, weight: 350 },
+      { names: ["cappuccino"], portion: "1 medium", calories: 120, weight: 350 },
+      { names: ["mocha"], portion: "1 medium", calories: 290, weight: 350 },
+      { names: ["black tea", "green tea", "herbal tea"], portion: "1 cup", calories: 2, weight: 240 },
+      { names: ["tea", "tea milk"], portion: "1 cup with a splash of milk", calories: 15, weight: 240 },
+      { names: ["hot chocolate"], portion: "1 mug", calories: 200, weight: 250 },
+      { names: ["milk"], portion: "1 glass (250 ml), semi-skimmed", calories: 125, weight: 250 },
+      { names: ["oat milk"], portion: "1 glass (250 ml)", calories: 115, weight: 250 },
+      { names: ["almond milk"], portion: "1 glass (250 ml), unsweetened", calories: 35, weight: 250 },
+      { names: ["orange juice", "apple juice", "juice"], portion: "1 glass (250 ml)", calories: 115, weight: 250 },
+      { names: ["smoothie"], portion: "1 medium", calories: 220, weight: 350 },
+      { names: ["milkshake"], portion: "1 medium", calories: 450, weight: 400 },
       { names: ["protein shake"], portion: "1 shake made with water", calories: 120 },
-      { names: ["coke", "cola", "pepsi", "soda", "lemonade", "fizzy drink"], portion: "1 can", calories: 140 },
-      { names: ["diet coke", "coke zero", "diet pepsi", "pepsi max", "diet soda"], portion: "1 can", calories: 1 },
-      { names: ["energy drink", "red bull"], portion: "1 small can", calories: 110 },
-      { names: ["beer", "lager"], portion: "1 pint", calories: 220 },
-      { names: ["cider"], portion: "1 pint", calories: 240 },
-      { names: ["wine", "red wine", "white wine"], portion: "1 medium glass", calories: 150 },
-      { names: ["prosecco", "champagne"], portion: "1 glass", calories: 90 },
+      { names: ["coke", "cola", "pepsi", "soda", "lemonade", "fizzy drink"], portion: "1 can", calories: 140, weight: 330 },
+      { names: ["diet coke", "coke zero", "diet pepsi", "pepsi max", "diet soda"], portion: "1 can", calories: 1, weight: 330 },
+      { names: ["energy drink", "red bull"], portion: "1 small can", calories: 110, weight: 250 },
+      { names: ["bottle beer", "bottle lager", "can beer", "can lager"], portion: "1 bottle or can (330 ml)", calories: 140, weight: 330 },
+      { names: ["beer", "lager"], portion: "1 pint", calories: 220, weight: 568 },
+      { names: ["cider"], portion: "1 pint", calories: 240, weight: 568 },
+      { names: ["bottle wine", "bottle red wine", "bottle white wine"], portion: "1 whole bottle (750 ml)", calories: 640, weight: 750 },
+      { names: ["wine", "red wine", "white wine"], portion: "1 medium glass", calories: 150, weight: 175 },
+      { names: ["prosecco", "champagne"], portion: "1 glass", calories: 90, weight: 125 },
       { names: ["gin tonic"], portion: "1 single", calories: 150 },
       { names: ["cocktail"], portion: "1 cocktail", calories: 220 }
     ];
@@ -668,7 +744,10 @@
     const fillerWords = ["a", "an", "of", "the", "some", "and", "with", "x",
       "cup", "glass", "slice", "bowl", "can", "bottle", "piece", "plate",
       "handful", "bag", "packet", "portion", "serving", "pint", "mug",
-      "small", "medium", "large"].map(simplify);
+      "small", "medium", "large", "big", "little", "huge",
+      "g", "gram", "gramme", "kg", "kilo", "kilogram", "ml", "millilitre", "milliliter",
+      "cl", "l", "litre", "liter", "oz", "ounce", "lb", "pound", "tablespoon", "tbsp",
+      "teaspoon", "tsp", "splash", "my", "cooked", "hot", "cold", "fresh", "plain"].map(simplify);
 
     // How much each portion size changes an estimate.
     // Large is 1.4, so a large portion is 40% more than a medium one.
@@ -874,6 +953,7 @@
     function simplify(word) {
       return word.toLowerCase()
         .replace(/([^s])s$/, "$1")
+        .replace(/sse$/, "ss")
         .replace(/ie$/, "y")
         .replace(/oe$/, "o")
         .replace(/(ch|sh)e$/, "$1");
@@ -886,6 +966,8 @@
     // Find the best match in knownFoods, or null if there isn't one
     function findFood(text) {
       const typed = splitWords(text);
+      // In "latte with whole milk" the main food comes before "with"
+      const withAt = typed.indexOf("with");
       let best = null;
 
       for (const food of knownFoods) {
@@ -897,9 +979,11 @@
           if (!matches) continue;
 
           // More matching words wins ("banana bread" beats "banana").
-          // On a tie the later word wins ("chicken soup" is a soup).
+          // On a tie the main food wins, then the later word
+          // ("chicken soup" is a soup).
           const position = typed.lastIndexOf(words[words.length - 1]);
-          const score = words.length * 1000 + position;
+          const mainFood = position < withAt ? 500 : 0;
+          const score = words.length * 1000 + mainFood + position;
           if (best === null || score > best.score) {
             const extraWords = typed.filter(function (word) {
               return !words.includes(word) && !fillerWords.includes(word);
@@ -911,22 +995,209 @@
       return best;
     }
 
-    // Read an amount from the start: "2 eggs" is 2, "half a pizza" is 0.5.
-    // Weights such as "200g chicken" count as one portion.
+    // --- Understanding amounts ---
+    const numberWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
+      seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
+      fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18,
+      nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
+      seventy: 70, eighty: 80, ninety: 90 };
+
+    // How many grams (or ml, for drinks) are in each unit
+    const units = { g: 1, gram: 1, gramme: 1, kg: 1000, kilo: 1000, kilogram: 1000,
+      ml: 1, millilitre: 1, milliliter: 1, cl: 10, l: 1000, litre: 1000, liter: 1000,
+      oz: 28, ounce: 28, lb: 454, pound: 454, pint: 568,
+      tablespoon: 15, tbsp: 15, teaspoon: 5, tsp: 5 };
+    const unitNames = Object.keys(units).join("|");
+
+    // Turn number words into digits: "two slices" becomes "2 slices" and
+    // "one and a half pizzas" becomes "1.5 pizzas"
+    function numbersToDigits(text) {
+      const tens = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety";
+      const ones = "one|two|three|four|five|six|seven|eight|nine";
+      return text
+        .replace(/½/g, " 1/2 ").replace(/¼/g, " 1/4 ").replace(/¾/g, " 3/4 ")
+        .replace(new RegExp("\\b(" + tens + ")[ -](" + ones + ")\\b", "gi"), function (all, ten, one) {
+          return numberWords[ten.toLowerCase()] + numberWords[one.toLowerCase()];
+        })
+        .replace(/\b[a-z]+\b/gi, function (word) {
+          return numberWords[word.toLowerCase()] || word;
+        })
+        .replace(/\b(\d+|an?) hundred\b(?:(?: and)? (\d{1,2})\b)?/gi, function (all, hundreds, rest) {
+          return (Number(hundreds) || 1) * 100 + Number(rest || 0);
+        })
+        .replace(/\b(?:3 quarters|3\/4)(?: of)?(?: an?\b| the\b)?/gi, "0.75")
+        .replace(/\b(?:(?:a )?quarter of|1\/4(?: of)?)(?: an?\b| the\b)?/gi, "0.25")
+        .replace(/\b(?:(?:a )?half(?![ -]fat)|1\/2)(?: of)?(?: an?\b| the\b)?/gi, "0.5")
+        .replace(/\b0\.5 dozen\b/gi, "6")
+        .replace(/\b(?:a )?dozen\b/gi, "12")
+        .replace(/\b(?:a )?(?:couple|pair)(?: of)?\b/gi, "2")
+        .replace(/\ba few\b/gi, "3")
+        .replace(/\b(\d+)\s+(?:and )?0\.(5|25|75)\b/gi, "$1.$2")
+        .replace(/\s+/g, " ").trim();
+    }
+
+    // Work out how many typical portions you had. "how" says how we decided:
+    // "weight" (200 g), "count" (2 eggs) or "unknown" (couldn't use the amount)
     function findAmount(text, food) {
-      const start = text.trim().toLowerCase().replace(/^(half|1\/2|½)\s*/, "0.5 ");
-      const match = start.match(/^(\d+(?:\.\d+)?)\s*(?:x\s+)?([a-z]+)/);
-      if (!match) return 1;
+      const start = text.toLowerCase().replace(/^(?:an?|the|some)\s+/, "")
+        .replace(new RegExp("^(?=(?:" + unitNames + ")s?\\b)"), "1 ");
 
-      const amount = Number(match[1]);
-      const nextWord = simplify(match[2]);
-      const weights = ["g", "gram", "kg", "ml", "cl", "l", "litre", "liter", "oz", "ounce", "lb"];
+      // A weight can be anywhere: "200g chicken" or "2 x 330 ml cans of coke"
+      const weightPattern = "(?:\\b(\\d+)\\s+(?:x\\s+)?)?(\\d+(?:\\.\\d+)?)\\s*(" + unitNames + ")s?\\b";
+      const weight = start.match(new RegExp(weightPattern));
+      if (weight) {
+        const grams = Number(weight[1] || 1) * Number(weight[2]) * units[weight[3]];
+        if (!food.weight || grams <= 0 || grams > 5000) return { amount: 1, how: "unknown" };
+        return { amount: grams / food.weight, how: "weight" };
+      }
+
+      const count = start.match(/^(\d+(?:\.\d+)?)\s*(?:x\s+)?([a-z]+)/);
+      if (!count) return { amount: 1, how: "count" };
+
+      const amount = Number(count[1]);
       const containers = ["cup", "bowl", "handful", "bag", "packet", "portion", "serving"];
+      const isLoose = food.loose && !containers.includes(simplify(count[2]));
+      if (isLoose || amount <= 0 || amount > 20) return { amount: 1, how: "unknown" };
+      return { amount: amount, how: "count" };
+    }
 
-      if (weights.includes(nextWord)) return 1;
-      if (food.loose && !containers.includes(nextWord)) return 1;
-      if (amount <= 0 || amount > 20) return 1;
-      return amount;
+    // "large latte" is large. Returns "" if no size was mentioned.
+    function findSize(text) {
+      const match = text.toLowerCase().match(/\b(small|little|medium|large|big|huge)\b/);
+      if (!match) return "";
+      const sameAs = { little: "small", big: "large", huge: "large" };
+      return sameAs[match[1]] || match[1];
+    }
+
+    // Everything we can work out about one food
+    function estimateItem(text) {
+      const plain = numbersToDigits(text);
+      const match = findFood(plain);
+      if (match === null) return { match: null, size: "medium", note: "Not in the list. Enter the calories." };
+
+      const found = findAmount(plain, match.food);
+      // A weight already says how big it was, so ignore words like "large"
+      const size = found.how === "weight" ? "medium" : findSize(plain) || "medium";
+
+      let note = "Typical portion: " + match.food.portion;
+      if (found.how === "weight") {
+        note = "Based on the weight or volume you gave";
+      } else if (found.how === "unknown") {
+        note = "Couldn't use that amount, so counted as " + match.food.portion;
+      } else if (found.amount !== 1) {
+        note = "Typical portion: " + found.amount + " × " + match.food.portion;
+      }
+      if (!match.exact) note = "Closest match: " + match.name + ". " + note;
+
+      return {
+        match: match,
+        how: found.how,
+        size: size,
+        mediumCalories: match.food.calories * found.amount,
+        note: note
+      };
+    }
+
+    // --- Splitting "two slices of toast and a banana" into two foods ---
+
+    // Foods that belong together: the first word, then what goes with it
+    const pairs = [
+      { first: "mac|macaroni|cauliflower", second: "cheese" },
+      { first: "fish", second: "chips" },
+      { first: "gin", second: "tonic|slimline tonic" },
+      { first: "toast|bread", second: "butter" },
+      { first: "avocado|avo", second: "toast" },
+      { first: "curry", second: "rice" },
+      { first: "pasta|spaghetti", second: "tomato sauce" },
+      { first: "coffee|tea|americano|espresso|latte|cappuccino|mocha|chocolate|cereal|granola|muesli|porridge|oatmeal|oats",
+        second: "milk" }
+    ].map(function (pair) {
+      return {
+        first: new RegExp("\\b(?:" + pair.first + ")$", "i"),
+        second: new RegExp("^(?:(?:a|some|splash|dash|drop|bit|of|whole|skimmed|semi|oat|almond|soya|soy) |semi-)*(?:" +
+          pair.second + ")$", "i")
+      };
+    });
+
+    // "ham and cheese sandwich" is one food, not ham plus a cheese sandwich
+    const fillings = /\b(?:ham|cheese|bacon|egg|sausage|tuna|chicken|turkey|beef|lettuce|tomato|onion|salt|vinegar|prawn|avocado|mushroom|leek|steak|strawberry|banana|mozzarella|salmon)$/i;
+    const dishes = /^(?!\d|an? )\S+ .*\b(?:sandwich|sandwiches|toastie|toasties|wrap|wraps|roll|rolls|baguette|panini|bagel|bagels|crisps|pie|pies|omelette|quiche|soup|smoothie|pizza)$/i;
+
+    // Remove words around the food, such as "I had" and "for breakfast"
+    function tidySpeech(text) {
+      const meals = "(?:breakfast|lunch|dinner|tea|supper|brunch|a snack|pudding|dessert)";
+      const before = new RegExp("^(?:so|um|uh|er|erm|okay|ok|please|today|this morning|and|then|also|plus|add|log|" +
+        "for (?:my )?" + meals + "|(?:i|we)(?:'ve| have)?(?: just| also)* (?:had|ate|eaten|drank|drunk)|i'm having|i just had)\\b[\\s,:]*", "i");
+      const after = new RegExp("[\\s,]+(?:for (?:my )?" + meals + "|this morning|today|please)$", "i");
+
+      let tidy = text.replace(/’/g, "'").trim().replace(/[.!?]+$/, "");
+      let previous;
+      do {
+        previous = tidy;
+        tidy = tidy.replace(before, "").replace(after, "").trim();
+      } while (tidy !== previous);
+      return tidy;
+    }
+
+    // Should these two neighbouring pieces stay together as one food?
+    function belongTogether(first, joiner, second) {
+      if (joiner === ",") return false;
+      const isPair = pairs.some(function (pair) {
+        return pair.first.test(first) && pair.second.test(second);
+      });
+      if (isPair) return true;
+      if (joiner === "and" && fillings.test(first) && dishes.test(second)) return true;
+      // "salad with dressing": we don't know dressing, so keep it with the salad
+      return joiner === "with" && findFood(second) === null;
+    }
+
+    function splitFoods(text) {
+      // The brackets in this pattern make split() keep the joining words too:
+      // ["2 slices of toast", "and", "a banana"]
+      const parts = numbersToDigits(tidySpeech(text))
+        .split(/\s*(,(?!\d)|[;\n]|\.\s|&|\+|\b(?:and|with|plus|then|also)\b|\bon(?= (?:[a-z0-9.]+ ){0,4}toast\b))\s*/i);
+
+      const foods = [];
+      let joiner = ",";
+      for (let i = 0; i < parts.length; i = i + 2) {
+        // ", and" leaves an empty piece in the middle, so skip it
+        const part = tidySpeech(parts[i]);
+        if (part !== "") {
+          foods.push({ text: part, joiner: joiner });
+          joiner = ",";
+        }
+        const next = (parts[i + 1] || ",").toLowerCase();
+        if (next !== "," || part !== "") {
+          joiner = { "&": "and", "+": "and", and: "and", with: "with", on: "on" }[next] || ",";
+        }
+      }
+
+      // Work backwards, so "bacon, lettuce and tomato sandwich" builds up
+      // from the sandwich
+      for (let i = foods.length - 1; i > 0; i = i - 1) {
+        const first = foods[i - 1];
+        const second = foods[i];
+        const moreFillings = second.joinedFillings && second.joiner === "," && fillings.test(first.text);
+        if (!moreFillings && !belongTogether(first.text, second.joiner, second.text)) continue;
+
+        const joinedFillings = dishes.test(second.text) && fillings.test(first.text);
+        const between = second.joiner === "," ? ", " : " " + second.joiner + " ";
+        foods.splice(i - 1, 2, {
+          text: first.text + between + second.text,
+          joiner: first.joiner,
+          joinedFillings: joinedFillings
+        });
+      }
+
+      return foods.map(function (food) { return food.text; });
+    }
+
+    // Make a tidy name for the log: "0.5 pizza" becomes "½ pizza"
+    function tidyName(text) {
+      const name = text.replace(/^(?:an?|the|some|my)\s+/i, "")
+        .replace(/\b0\.5\b/g, "½").replace(/\b0\.25\b/g, "¼").replace(/\b0\.75\b/g, "¾")
+        .replace(/\b(\d+)\.5\b(?!\s*[a-z]*l\b)/g, "$1½");
+      return name.charAt(0).toUpperCase() + name.slice(1);
     }
 
     function showNote(message) {
@@ -941,10 +1212,91 @@
       roughGuessSelect.value = "";
     }
 
-    estimateButton.addEventListener("click", function () {
+    // --- The checklist, for when you mention several foods at once ---
+    const singleFood = document.getElementById("single-food");
+    const foundFoods = document.getElementById("found-foods");
+    const foundList = document.getElementById("found-list");
+    const foundTotal = document.getElementById("found-total");
+    const addButton = document.getElementById("add-button");
+
+    // Empty when you're adding just one food
+    let foundItems = [];
+
+    function renderFoundTotal() {
+      let total = 0;
+      let missing = 0;
+      for (const item of foundItems) {
+        total = total + (Number(item.calories) || 0);
+        if (item.calories === "") missing = missing + 1;
+      }
+      foundTotal.textContent = "Total: " + total + " kcal" +
+        (missing > 0 ? ", plus " + missing + " still to fill in" : "");
+    }
+
+    function renderFoundItems() {
+      const hasItems = foundItems.length > 0;
+      foundFoods.hidden = !hasItems;
+      singleFood.hidden = hasItems;
+      addButton.textContent = !hasItems ? "Add"
+        : "Add " + foundItems.length + (foundItems.length === 1 ? " item" : " items");
+      foundList.innerHTML = "";
+
+      foundItems.forEach(function (item, index) {
+        const row = document.createElement("li");
+
+        const label = document.createElement("label");
+        label.className = "food-name";
+        label.htmlFor = "found-calories-" + index;
+        label.textContent = item.name;
+
+        const note = document.createElement("span");
+        note.className = "found-note";
+        note.textContent = item.note;
+        label.append(note);
+
+        const input = document.createElement("input");
+        input.id = "found-calories-" + index;
+        input.type = "number";
+        input.inputMode = "numeric";
+        input.min = "0";
+        input.placeholder = "kcal";
+        input.value = item.calories;
+        input.addEventListener("input", function () {
+          item.calories = input.value;
+          item.estimated = false; // Your own number, not our estimate
+          renderFoundTotal();
+        });
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "delete-button";
+        removeButton.textContent = "✕";
+        removeButton.setAttribute("aria-label", "Remove " + item.name);
+        removeButton.addEventListener("click", function () {
+          foundItems.splice(index, 1);
+          errorMessage.hidden = true;
+          renderFoundItems();
+          if (foundItems.length === 0) clearFoodForm();
+        });
+
+        row.append(label, input, removeButton);
+        foundList.append(row);
+      });
+      renderFoundTotal();
+    }
+
+    function clearFoundItems() {
+      foundItems = [];
+      renderFoundItems();
+    }
+
+    // Look at the Item box and fill in what we can.
+    // Used by the Estimate button and by the Speak button.
+    function estimate() {
       const text = nameInput.value.trim();
       errorMessage.hidden = true;
       clearEstimate();
+      clearFoundItems();
 
       if (text === "") {
         showError("Enter a food or drink first, then tap Estimate.");
@@ -952,37 +1304,127 @@
         return;
       }
 
-      // If you typed a size, as in "large latte", select it for you
-      const typedSize = text.toLowerCase().match(/\b(small|medium|large)\b/);
-      if (typedSize) form.elements.size.value = typedSize[1];
+      const foods = splitFoods(text);
 
-      const match = findFood(text);
+      if (foods.length > 1) {
+        foundItems = foods.map(function (food) {
+          const item = estimateItem(food);
+          return {
+            name: tidyName(food),
+            calories: item.match === null ? ""
+              : String(Math.round(item.mediumCalories * sizeMultipliers[item.size])),
+            estimated: item.match !== null,
+            size: item.size,
+            note: item.note + (item.size === "medium" ? "" : ", adjusted to " + item.size)
+          };
+        });
+        caloriesInput.value = "";
+        renderFoundItems();
+        showNote("Found " + foods.length + " items. Check them, then tap Add.");
+        return;
+      }
 
-      if (match === null) {
+      const item = estimateItem(foods[0] || text);
+
+      if (item.match === null) {
         caloriesInput.value = "";
         showNote("That one isn't in the list, so pick the closest type for a rough guess.");
         roughGuess.hidden = false;
         return;
       }
 
-      const amount = findAmount(text, match.food);
-      mediumCalories = match.food.calories * amount;
+      // If you mentioned a size or a weight, set the size to match
+      if (findSize(text) || item.how === "weight") form.elements.size.value = item.size;
+      mediumCalories = item.mediumCalories;
       isEstimate = true;
       applySize();
+      showNote(item.note + ". " + (item.how === "weight"
+        ? "Type your own number to change it."
+        : "Pick Small or Large to adjust, or type your own number."));
+    }
 
-      const times = amount === 1 ? "" : amount + " × ";
-      let message = "Typical portion: " + times + match.food.portion +
-        ". Pick Small or Large to adjust, or type your own number.";
+    estimateButton.addEventListener("click", estimate);
 
-      if (!match.exact) {
-        message = "Closest match: " + match.name + ". " + message;
-        // "chicken with rice" only matches one part, so say so
-        if (/\b(and|with)\b|[&+,]/i.test(text)) {
-          message = message + " For a mixed meal, add each part separately.";
+    // --- Speaking ---
+    // The browser turns speech into text for us. Chrome still uses the older
+    // name, webkitSpeechRecognition. Some browsers don't have it at all.
+    const speakButton = document.getElementById("speak-button");
+    const speakNote = document.getElementById("speak-note");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function showSpeakNote(message) {
+      speakNote.textContent = message;
+      speakNote.hidden = false;
+    }
+
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = /^en\b/i.test(navigator.language) ? navigator.language : "en-GB";
+      recognition.interimResults = true; // Show words while you're still talking
+
+      let listening = false;
+      let heard = "";
+      let problem = "";
+
+      const speechProblems = {
+        "not-allowed": "The microphone is blocked. Allow it in your browser's site settings, then try again.",
+        "service-not-allowed": "Speech isn't available here. Tap the Item box and use the microphone on your keyboard.",
+        "audio-capture": "No microphone was found.",
+        "network": "Speech needs an internet connection. Try again, or type it instead.",
+        "no-speech": "I didn't hear anything. Tap Speak and try again."
+      };
+
+      speakButton.addEventListener("click", function () {
+        if (listening) {
+          recognition.stop(); // Finish early and use what was heard
+          return;
         }
-      }
-      showNote(message);
-    });
+        heard = "";
+        problem = "";
+        try {
+          recognition.start();
+        } catch (error) {
+          console.error("Could not start listening", error);
+          showSpeakNote("Couldn't start listening. Wait a moment and try again.");
+          return;
+        }
+        listening = true;
+        speakButton.textContent = "Listening… tap to stop";
+        speakButton.classList.add("listening");
+        showSpeakNote("Say what you had, such as “two slices of toast and a banana”.");
+      });
+
+      recognition.addEventListener("result", function (event) {
+        heard = Array.from(event.results).map(function (result) {
+          return result[0].transcript;
+        }).join(" ").replace(/\s+/g, " ").trim();
+        if (heard !== "") showSpeakNote("“" + heard + "”");
+      });
+
+      recognition.addEventListener("error", function (event) {
+        problem = speechProblems[event.error] || "That didn't work. Try again, or type it instead.";
+      });
+
+      // Always runs last, whether it worked or not
+      recognition.addEventListener("end", function () {
+        listening = false;
+        speakButton.textContent = "Speak";
+        speakButton.classList.remove("listening");
+
+        if (heard === "") {
+          showSpeakNote(problem || speechProblems["no-speech"]);
+          return;
+        }
+        showSpeakNote("Heard: “" + heard + "”");
+        const tidy = tidySpeech(heard);
+        nameInput.value = tidy.charAt(0).toUpperCase() + tidy.slice(1);
+        form.elements.size.value = "medium";
+        estimate();
+      });
+    } else {
+      speakButton.hidden = true;
+      showSpeakNote("To speak instead of typing, tap the Item box and use the microphone on your keyboard.");
+    }
 
     roughGuessSelect.addEventListener("change", function () {
       isEstimate = roughGuessSelect.value !== "";
@@ -1008,6 +1450,7 @@
     nameInput.addEventListener("input", function () {
       if (isEstimate) caloriesInput.value = "";
       clearEstimate();
+      clearFoundItems();
     });
 
     // Turn a date into 24-hour hh:mm text, e.g. "08:05"
@@ -1135,6 +1578,11 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault(); // Stop the browser from reloading the page
 
+      if (foundItems.length > 0) {
+        addFoundItems();
+        return;
+      }
+
       const name = nameInput.value.trim();
       const calories = Number(caloriesInput.value);
 
@@ -1161,12 +1609,45 @@
       });
       saveEntries();
       render();
-
-      // Clear the form, ready for the next food
-      form.reset();
-      clearEstimate();
+      clearFoodForm();
       nameInput.focus();
     });
+
+    // Clear the form, ready for the next food
+    function clearFoodForm() {
+      form.reset();
+      clearEstimate();
+      clearFoundItems();
+      if (SpeechRecognition) speakNote.hidden = true;
+    }
+
+    // Log everything on the checklist
+    function addFoundItems() {
+      const problemAt = foundItems.findIndex(function (item) {
+        const calories = Number(item.calories);
+        return item.calories === "" || calories < 0 || !Number.isInteger(calories);
+      });
+      if (problemAt !== -1) {
+        showError("Enter calories for " + foundItems[problemAt].name + " as a whole number, 0 or more.");
+        document.getElementById("found-calories-" + problemAt).focus();
+        return;
+      }
+
+      errorMessage.hidden = true;
+      const newEntries = foundItems.map(function (item) {
+        return {
+          name: item.name,
+          calories: Number(item.calories),
+          estimated: item.estimated,
+          size: item.size,
+          loggedAt: new Date()
+        };
+      });
+      entries.unshift(...newEntries);
+      saveEntries();
+      render();
+      clearFoodForm();
+    }
 
     // If the page stays open past midnight, start the new day's total.
     // We check when you come back to the page, and once a minute.
