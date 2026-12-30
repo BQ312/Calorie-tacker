@@ -76,7 +76,8 @@
     }
 
     #found-list li,
-    #food-list li.new {
+    #food-list li.new,
+    #exercise-list li.new {
       animation: slide-in 0.35s ease-out;
     }
 
@@ -425,6 +426,7 @@
       margin: 0;
     }
 
+    .row-note,
     .found-note {
       display: block;
       color: var(--muted);
@@ -481,6 +483,81 @@
 
     #past-note {
       margin: 12px 0 0;
+    }
+
+    /* --- Trends screen --- */
+    h3 {
+      margin: 20px 0 4px;
+      font-size: 16px;
+    }
+
+    .finding {
+      margin: 0 0 8px;
+    }
+
+    #tips {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #tips li {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    #tips strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .advice-note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .advice-note a { color: var(--green); }
+
+    /* One row of a simple bar chart: name, bar, number */
+    .bar-row {
+      display: grid;
+      grid-template-columns: 84px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 15px;
+    }
+
+    .bar-track { height: 12px; }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 0 4px 4px 0;
+      background: var(--green);
+    }
+
+    .bar-value {
+      min-width: 72px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-value.no-data { color: var(--muted); }
+
+    /* Three export buttons don't fit on one line, so let them wrap */
+    .exports {
+      flex-wrap: wrap;
+    }
+
+    .exports button {
+      flex: 1 1 40%;
+    }
+
+    #today-exercise {
+      margin: 4px 0 0;
+      color: var(--muted);
+      text-align: center;
     }
 
     #export-note {
@@ -563,6 +640,7 @@
     }
 
     #food-list,
+    #exercise-list,
     #weight-list {
       margin-bottom: 0;
       padding: 0;
@@ -573,17 +651,20 @@
       color: var(--muted);
     }
 
-    #food-list {
+    #food-list,
+    #exercise-list {
       margin-top: 0;
     }
 
     /* One row in the food log or weight history */
     #food-list li:first-child,
+    #exercise-list li:first-child,
     #found-list li:first-child {
       border-top: none;
     }
 
     #food-list li,
+    #exercise-list li,
     #weight-list li {
       display: flex;
       align-items: center;
@@ -629,7 +710,7 @@
     <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
   </svg>
 
-  <!-- The app has four screens. Only one shows at a time, and the menu at the
+  <!-- The app has five screens. Only one shows at a time, and the menu at the
        bottom switches between them. -->
   <h1 id="screen-title">Today</h1>
 
@@ -647,6 +728,7 @@
       </div>
     </div>
     <p id="today-detail"></p>
+    <p id="today-exercise" hidden></p>
   </section>
 
   <section class="card">
@@ -722,7 +804,89 @@
 
   </div>
 
-  <div class="screen" data-screen="charts" hidden>
+  <div class="screen" data-screen="exercise" hidden>
+  <section class="card" id="exercise-summary" hidden>
+    <p class="total" id="exercise-total"></p>
+    <p class="target-text" id="exercise-total-detail"></p>
+  </section>
+
+  <section class="card">
+    <h2>Add exercise</h2>
+    <form id="exercise-form" novalidate>
+      <label for="exercise-type">Type</label>
+      <!-- The JavaScript fills this in from the activities list -->
+      <select id="exercise-type">
+        <option value="">Choose one</option>
+      </select>
+
+      <!-- Only shown for "Something else" -->
+      <div id="exercise-other" hidden>
+        <label for="exercise-name">What was it?</label>
+        <input id="exercise-name" type="text" placeholder="e.g. Trampolining" autocomplete="off">
+      </div>
+
+      <label for="exercise-minutes">Minutes</label>
+      <input id="exercise-minutes" type="number" inputmode="numeric" min="1" max="1440" placeholder="e.g. 30">
+
+      <fieldset class="sizes">
+        <legend>Effort</legend>
+        <label><input type="radio" name="effort" value="easy">Easy</label>
+        <label><input type="radio" name="effort" value="moderate" checked>Moderate</label>
+        <label><input type="radio" name="effort" value="hard">Hard</label>
+      </fieldset>
+
+      <fieldset class="sizes">
+        <legend>Time of day</legend>
+        <label><input type="radio" name="time" value="morning">Morning</label>
+        <label><input type="radio" name="time" value="afternoon">Afternoon</label>
+        <label><input type="radio" name="time" value="evening">Evening</label>
+      </fieldset>
+
+      <label for="exercise-date">Date</label>
+      <input id="exercise-date" type="date">
+
+      <label for="exercise-calories">Calories burned</label>
+      <input id="exercise-calories" type="number" inputmode="numeric" min="0" placeholder="Fills in by itself">
+      <p class="note" id="exercise-note" role="status"></p>
+
+      <button type="submit" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>Add exercise</button>
+      <p class="error" id="exercise-error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Exercise log</h2>
+    <p class="empty" id="exercise-empty">No exercise logged yet.</p>
+    <ul id="exercise-list" hidden></ul>
+  </section>
+
+  </div>
+
+  <div class="screen" data-screen="trends" hidden>
+  <section class="card">
+    <h2>Suggestions</h2>
+    <fieldset class="sizes" id="trend-period">
+      <legend>Look at the last</legend>
+      <label><input type="radio" name="trend-days" value="28" checked>4 weeks</label>
+      <label><input type="radio" name="trend-days" value="91">3 months</label>
+      <label><input type="radio" name="trend-days" value="365">Year</label>
+    </fieldset>
+    <ul id="tips"></ul>
+    <p class="advice-note">General suggestions from your own log, not medical advice. Activity goals are from the
+      <a href="https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/">NHS guidelines for ages 19 to 64</a>.</p>
+  </section>
+
+  <!-- The JavaScript fills in these two cards -->
+  <section class="card">
+    <h2>Eating patterns</h2>
+    <div id="food-patterns"></div>
+  </section>
+
+  <section class="card">
+    <h2>Exercise patterns</h2>
+    <div id="exercise-patterns"></div>
+  </section>
+
   <section class="card">
     <h2>Calories over time</h2>
     <fieldset class="sizes" id="chart-views">
@@ -758,6 +922,7 @@
       <p class="chart-caption">Weight over time (kg)</p>
       <svg class="chart" id="weight-chart" tabindex="0" role="slider" aria-label="Weight over time"></svg>
       <p class="chart-readout" id="weight-readout"></p>
+      <p class="target-text" id="weight-trend"></p>
     </div>
 
     <form id="weight-form" novalidate>
@@ -831,9 +996,10 @@
   <section class="card">
     <h2>Export</h2>
     <p class="note">Save your logs as CSV files for Excel or Google Sheets.</p>
-    <div class="presets">
+    <div class="presets exports">
       <button type="button" id="export-food" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Food log</button>
       <button type="button" id="export-weight" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Weight log</button>
+      <button type="button" id="export-exercise" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Exercise log</button>
     </div>
     <p class="note" id="export-note" role="status"></p>
   </section>
@@ -845,9 +1011,13 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>
       Today
     </a>
-    <a href="#charts">
+    <a href="#exercise">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M3.5 9v6M17 6v12M20.5 9v6M7 12h10"/></svg>
+      Exercise
+    </a>
+    <a href="#trends">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>
-      Charts
+      Trends
     </a>
     <a href="#weight">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10a6 6 0 0 1 8 0M12 12l1.5-3"/></svg>
@@ -2426,6 +2596,9 @@
         shownDay = today;
         render();
         updateWeightDate();
+        updateExerciseDate();
+        renderExercises();
+        renderTrends();
       }
     }
 
@@ -2437,8 +2610,11 @@
       entries = loadEntries();
       target = loadTarget();
       weights = loadWeights();
+      exercises = loadExercises();
       render();
       renderWeights();
+      renderExercises();
+      renderTrends();
     });
 
     // --- Charts ---
@@ -2672,6 +2848,42 @@
     document.getElementById("chart-views").addEventListener("change", renderCalorieChart);
 
     // --- Weight chart ---
+    // Find the straight line that passes closest to all the points
+    // (a "line of best fit"). x is days, y is kg.
+    function findTrend(xs, ys) {
+      const average = function (list) {
+        return list.reduce(function (sum, n) { return sum + n; }, 0) / list.length;
+      };
+      const averageX = average(xs);
+      const averageY = average(ys);
+      let xy = 0, xx = 0, yy = 0;
+      xs.forEach(function (x, i) {
+        xy += (x - averageX) * (ys[i] - averageY);
+        xx += (x - averageX) ** 2;
+        yy += (ys[i] - averageY) ** 2;
+      });
+
+      const slope = xy / xx; // kg per day
+      return {
+        slope: slope,
+        start: averageY - slope * averageX, // Where the line is on day 0
+        // R squared: 1 means every point is on the line, 0 means no steady
+        // trend. If every weight is the same, it can't be worked out.
+        rSquared: yy === 0 ? null : xy ** 2 / (xx * yy)
+      };
+    }
+
+    // \u00b2 is the small 2, and \u00a0 is a space that never splits a line
+    function describeTrend(trend) {
+      if (!trend) return "Log a third weight to see your trend line.";
+      if (trend.rSquared === null) return "Trend: no change.";
+      const perWeek = Math.round(trend.slope * 7 * 10) / 10;
+      let direction = "about level";
+      if (perWeek < 0) direction = "down about " + -perWeek + " kg a week";
+      if (perWeek > 0) direction = "up about " + perWeek + " kg a week";
+      return "Trend: " + direction + " (R\u00b2\u00a0=\u00a0" + trend.rSquared.toFixed(2) + ")";
+    }
+
     function renderWeightChart() {
       const area = document.getElementById("weight-chart-area");
       area.hidden = weights.length < 2;
@@ -2679,8 +2891,21 @@
 
       const points = [...weights].reverse(); // Oldest first, left to right
       const kgs = points.map(function (point) { return point.kg; });
-      let lowest = Math.min(...kgs);
-      let highest = Math.max(...kgs);
+      const times = points.map(function (point) { return new Date(point.date).getTime(); });
+      const firstTime = times[0];
+      const lastTime = times[times.length - 1];
+      const days = times.map(function (time) { return (time - firstTime) / (24 * 60 * 60 * 1000); });
+
+      // Any two points make a perfect line, so wait for a third
+      const trend = points.length >= 3 ? findTrend(days, kgs) : null;
+      const trendEnds = trend
+        ? [trend.start, trend.start + trend.slope * days[days.length - 1]]
+        : [];
+      document.getElementById("weight-trend").textContent = describeTrend(trend);
+
+      // Leave room for the trend line as well as the points
+      let lowest = Math.min(...kgs, ...trendEnds);
+      let highest = Math.max(...kgs, ...trendEnds);
       // Always show at least 2 kg, so tiny changes don't look dramatic
       const spare = Math.max(0, 2 - (highest - lowest)) / 2;
       lowest = lowest - spare;
@@ -2690,9 +2915,6 @@
       const yFor = startChart(svg, lowest, highest);
 
       // Space points by date, so a two-week gap looks longer than a day
-      const times = points.map(function (point) { return new Date(point.date).getTime(); });
-      const firstTime = times[0];
-      const lastTime = times[times.length - 1];
       const xs = times.map(function (time) {
         return plot.left + 8 + (time - firstTime) / (lastTime - firstTime) * (plot.right - plot.left - 16);
       });
@@ -2700,19 +2922,24 @@
       const crosshair = svgShape("line", { class: "crosshair", y1: plot.top, y2: plot.bottom });
       svg.append(
         crosshair,
-        svgShape("polyline", { class: "line", points: points.map(function (point, index) {
-          return xs[index] + "," + yFor(point.kg);
-        }).join(" ") }),
+
         svgShape("text", { x: plot.left, y: plot.bottom + 18 }, formatDate(points[0].date)),
         svgShape("text", { x: plot.right, y: plot.bottom + 18, "text-anchor": "end" }, formatDate(points[points.length - 1].date))
       );
 
-      // With lots of points, dots would hide the line, so leave them out
-      if (points.length <= 30) {
-        points.forEach(function (point, index) {
-          svg.append(svgShape("circle", { class: "dot", cx: xs[index], cy: yFor(point.kg), r: 5 }));
-        });
+      if (trend) {
+        svg.append(svgShape("line", {
+          class: "line",
+          x1: xs[0], y1: yFor(trendEnds[0]),
+          x2: xs[xs.length - 1], y2: yFor(trendEnds[1])
+        }));
       }
+
+      // Smaller dots when there are lots, so they don't merge together
+      const dotSize = points.length <= 30 ? 5 : 3.5;
+      points.forEach(function (point, index) {
+        svg.append(svgShape("circle", { class: "dot", cx: xs[index], cy: yFor(point.kg), r: dotSize }));
+      });
       const chosenDot = svgShape("circle", { class: "dot", r: 7 });
       svg.append(chosenDot);
 
@@ -2886,6 +3113,721 @@
     updateWeightDate();
     renderWeights();
 
+    // --- Exercise ---
+    // Each activity has a "MET" score for easy, moderate and hard effort.
+    // 1 MET is the energy you use sitting still, so 8 means 8 times that.
+    // The scores are from, or close to, the 2024 Adult Compendium of
+    // Physical Activities: https://pacompendium.com
+    // To add an activity, copy a line and change the name and scores.
+    const activities = {
+      "Walking": [2.8, 3.8, 4.8],
+      "Running": [7.5, 9.3, 11.8],
+      "Cycling": [5.8, 8, 10],
+      "Exercise bike": [4, 6.8, 9],
+      "Swimming": [5.8, 8, 9.8],
+      "Weight training": [3.5, 5, 6],
+      "Badminton": [5.5, 7, 9],
+      "Basketball": [6, 7.5, 8],
+      "Boxing or martial arts": [5.3, 7.8, 10.3],
+      "Circuits or HIIT": [5, 7, 11],
+      "Climbing": [5.8, 7.3, 8.8],
+      "Cricket": [4, 4.8, 6],
+      "Dancing": [3, 5, 9.8],
+      "Exercise class": [4.8, 7.3, 8],
+      "Cross trainer": [4, 5, 9],
+      "Football": [5, 7, 9.5],
+      "Gardening": [2, 3.8, 5],
+      "Golf": [3.5, 4.5, 5],
+      "Hiking": [3.8, 5.3, 7.8],
+      "Netball": [5, 7, 8],
+      "Pilates": [1.8, 2.8, 4],
+      "Rowing machine": [5, 7.5, 11],
+      "Rugby": [5, 6.3, 8.3],
+      "Skiing or snowboarding": [4.3, 6.3, 8],
+      "Skipping rope": [9, 11, 12],
+      "Squash": [6, 7.3, 12],
+      "Stair climber": [6, 9.3, 11],
+      "Table tennis": [3, 4, 6],
+      "Tennis": [4.5, 6.8, 8],
+      "Yoga": [2.3, 3, 4]
+    };
+    const somethingElse = "Something else";
+    const otherScores = [3, 5, 8]; // Typical easy, moderate and hard scores
+    const efforts = ["easy", "moderate", "hard"];
+
+    // Newest first: { date, time, name, minutes, effort, calories, estimated }
+    const exercisesKey = "calorie-tracker-exercises";
+    const exerciseForm = document.getElementById("exercise-form");
+    const exerciseType = document.getElementById("exercise-type");
+    const exerciseOther = document.getElementById("exercise-other");
+    const exerciseName = document.getElementById("exercise-name");
+    const exerciseMinutes = document.getElementById("exercise-minutes");
+    const exerciseDate = document.getElementById("exercise-date");
+    const exerciseCalories = document.getElementById("exercise-calories");
+    const exerciseNote = document.getElementById("exercise-note");
+    const exerciseError = document.getElementById("exercise-error");
+    const exerciseList = document.getElementById("exercise-list");
+    let exercises = loadExercises();
+    let typedOwnCalories = false; // True once you type your own number
+    let newestExercise = null; // The one just added, so it can slide in
+
+    // The everyday ones stay at the top. The rest are in A to Z order.
+    const activityNames = Object.keys(activities);
+    const everyday = activityNames.slice(0, 6);
+    const others = activityNames.slice(6).sort();
+    for (const name of [...everyday, ...others, somethingElse]) {
+      exerciseType.append(new Option(name, name));
+    }
+
+    function loadExercises() {
+      try {
+        return JSON.parse(localStorage.getItem(exercisesKey)) || [];
+      } catch (error) {
+        console.error("Could not load saved exercise", error);
+        return [];
+      }
+    }
+
+    function saveExercises() {
+      try {
+        localStorage.setItem(exercisesKey, JSON.stringify(exercises));
+      } catch (error) {
+        console.error("Could not save exercise", error);
+        showExerciseError("Your browser couldn't save this change. It will be lost when you close the page.");
+      }
+    }
+
+    function showExerciseError(message) {
+      exerciseError.textContent = message;
+      exerciseError.hidden = false;
+    }
+
+    function getEffort() {
+      return exerciseForm.elements.effort.value;
+    }
+
+    // Your newest weight, or the one from your target details.
+    // Returns 0 if you haven't given either.
+    function getBodyWeight() {
+      if (weights.length > 0) return weights[0].kg;
+      try {
+        const profile = JSON.parse(localStorage.getItem(profileKey));
+        return profile ? profile.weight : 0;
+      } catch (error) {
+        console.error("Could not load your details", error);
+        return 0;
+      }
+    }
+
+    // Calories burned = MET score x your weight in kg x hours
+    function caloriesBurned(type, effort, minutes, kg) {
+      const scores = activities[type] || otherScores;
+      const score = scores[efforts.indexOf(effort)];
+      return Math.round(score * kg * minutes / 60);
+    }
+
+    function isValidMinutes(minutes) {
+      return Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440;
+    }
+
+    // Work out the calories again whenever something on the form changes
+    function updateExerciseEstimate() {
+      exerciseOther.hidden = exerciseType.value !== somethingElse;
+      if (typedOwnCalories) {
+        exerciseNote.textContent = "Using your own number. Clear it to go back to the estimate.";
+        return;
+      }
+
+      const minutes = Number(exerciseMinutes.value);
+      if (exerciseType.value === "" || !isValidMinutes(minutes)) {
+        exerciseCalories.value = "";
+        exerciseNote.textContent = "Choose a type and minutes to see an estimate, or type a number from a watch or gym machine.";
+        return;
+      }
+
+      const bodyWeight = getBodyWeight();
+      const kg = bodyWeight || 75;
+      exerciseCalories.value = caloriesBurned(exerciseType.value, getEffort(), minutes, kg);
+      exerciseNote.textContent = bodyWeight
+        ? "Rough estimate for " + kg + " kg. You can type your own number instead."
+        : "Rough estimate for 75 kg. Log your weight on the Weight screen to make it fit you.";
+    }
+
+    exerciseType.addEventListener("change", updateExerciseEstimate);
+    exerciseMinutes.addEventListener("input", updateExerciseEstimate);
+    for (const button of exerciseForm.querySelectorAll('[name="effort"]')) {
+      button.addEventListener("change", updateExerciseEstimate);
+    }
+    exerciseCalories.addEventListener("input", function () {
+      typedOwnCalories = exerciseCalories.value !== "";
+      if (typedOwnCalories) updateExerciseEstimate();
+    });
+    // Leaving the box empty brings the estimate back
+    exerciseCalories.addEventListener("change", updateExerciseEstimate);
+    // Your weight may have changed on another screen
+    window.addEventListener("hashchange", updateExerciseEstimate);
+
+    // The same idea as the weight date box: today, and no future dates
+    function updateExerciseDate() {
+      if (exerciseDate.value === exerciseDate.max) exerciseDate.value = todayText();
+      exerciseDate.max = todayText();
+    }
+
+    // Start on the current time of day
+    function updateExerciseTime() {
+      const hour = new Date().getHours();
+      exerciseForm.elements.time.value =
+        hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    }
+
+    // Add up the minutes and calories in a list of exercise
+    function addUpExercise(list) {
+      let minutes = 0;
+      let calories = 0;
+      for (const exercise of list) {
+        minutes += exercise.minutes;
+        calories += exercise.calories;
+      }
+      return { minutes: minutes, calories: calories };
+    }
+
+    function renderExercises() {
+      const today = todayText();
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - 6); // Today and the 6 days before
+
+      const week = addUpExercise(exercises.filter(function (exercise) {
+        return exercise.date >= dateText(weekStart);
+      }));
+      document.getElementById("exercise-summary").hidden = exercises.length === 0;
+      document.getElementById("exercise-total").textContent = withCommas(week.minutes) + " min";
+      document.getElementById("exercise-total-detail").textContent =
+        "Last 7 days, about " + withCommas(week.calories) + " kcal burned";
+
+      // The line under the ring on the Today screen
+      const todays = exercises.filter(function (exercise) {
+        return exercise.date === today;
+      });
+      const todayLine = document.getElementById("today-exercise");
+      todayLine.hidden = todays.length === 0;
+      todayLine.textContent = "Exercise: about " +
+        withCommas(addUpExercise(todays).calories) + " kcal burned";
+
+      document.getElementById("exercise-empty").hidden = exercises.length > 0;
+      exerciseList.hidden = exercises.length === 0;
+      exerciseList.innerHTML = "";
+
+      for (const exercise of exercises) {
+        const row = document.createElement("li");
+        if (exercise === newestExercise) row.className = "new";
+
+        const name = document.createElement("span");
+        name.className = "food-name";
+        name.textContent = exercise.name;
+
+        const note = document.createElement("span");
+        note.className = "row-note";
+        note.textContent = (exercise.date === today ? "Today" : formatDate(exercise.date)) +
+          ", " + exercise.minutes + " min, " + exercise.effort;
+        name.append(note);
+
+        const calories = document.createElement("span");
+        calories.textContent = caloriesText(exercise);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.append(makeIcon("cross"));
+        deleteButton.setAttribute("aria-label", "Delete " + exercise.name + ", " + note.textContent);
+        deleteButton.addEventListener("click", function () {
+          exercises = exercises.filter(function (other) {
+            return other !== exercise;
+          });
+          saveExercises();
+          renderExercises();
+        });
+
+        row.append(name, calories, deleteButton);
+        exerciseList.append(row);
+      }
+      newestExercise = null;
+    }
+
+    // Returns a message about the first problem, or "" if all is well
+    function checkExercise(exercise, caloriesBox) {
+      if (exerciseType.value === "") return "Choose a type of exercise.";
+      if (exercise.name === "") return "Enter what the exercise was.";
+      if (!isValidMinutes(exercise.minutes)) return "Enter the minutes as a whole number, from 1 to 1440.";
+      if (exercise.date === "" || exercise.date > todayText()) return "Choose a date that isn't in the future.";
+      if (caloriesBox === "" || !Number.isInteger(exercise.calories) || exercise.calories < 0) {
+        return "Enter the calories as a whole number, 0 or more.";
+      }
+      return "";
+    }
+
+    exerciseForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      updateExerciseEstimate();
+      const type = exerciseType.value;
+      const exercise = {
+        date: exerciseDate.value,
+        time: exerciseForm.elements.time.value,
+        name: type === somethingElse ? exerciseName.value.trim() : type,
+        minutes: Number(exerciseMinutes.value),
+        effort: getEffort(),
+        calories: Number(exerciseCalories.value),
+        estimated: !typedOwnCalories
+      };
+
+      const problem = checkExercise(exercise, exerciseCalories.value);
+      exerciseError.textContent = problem;
+      exerciseError.hidden = problem === "";
+      if (problem !== "") return;
+
+      exercises.unshift(exercise);
+      exercises.sort(function (a, b) {
+        return b.date.localeCompare(a.date);
+      });
+      newestExercise = exercise;
+      saveExercises();
+      renderExercises();
+
+      exerciseForm.reset();
+      typedOwnCalories = false;
+      exerciseDate.value = todayText();
+      updateExerciseTime();
+      updateExerciseEstimate();
+      exerciseNote.textContent = "Added " + exercise.name + ", " + caloriesText(exercise) + ".";
+    });
+
+    updateExerciseDate();
+    updateExerciseTime();
+    updateExerciseEstimate();
+    renderExercises();
+
+    // --- Trends ---
+    // Everything here is worked out on your phone from your own log.
+    const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const foodTimes = ["Morning", "Afternoon", "Evening", "Night"];
+    const foodTimesHelp = "Morning is 5am to noon, afternoon to 5pm, evening to 10pm, then night.";
+    const exerciseTimes = ["Morning", "Afternoon", "Evening"];
+    const monthParts = ["1st\u201310th", "11th\u201320th", "21st on"];
+    const daysNeeded = 7; // Fewer days than this and patterns are just luck
+
+    // These build muscle strength, which the NHS counts separately
+    const strengthActivities = ["Weight training", "Circuits or HIIT", "Climbing", "Pilates", "Yoga"];
+    const strengthOnly = ["Weight training", "Pilates", "Yoga"];
+
+    // Turn "2026-12-30" into a date we can ask questions about
+    function toDate(text) {
+      const [year, month, day] = text.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    // Monday is 0 and Sunday is 6
+    function weekdayOf(text) {
+      return (toDate(text).getDay() + 6) % 7;
+    }
+
+    function monthPartOf(text) {
+      return Math.min(2, Math.floor((toDate(text).getDate() - 1) / 10));
+    }
+
+    function foodTimeOf(date) {
+      const hour = date.getHours();
+      if (hour >= 5 && hour < 12) return 0;
+      if (hour >= 12 && hour < 17) return 1;
+      if (hour >= 17 && hour < 22) return 2;
+      return 3;
+    }
+
+    function daysAgo(days) {
+      const date = new Date();
+      date.setDate(date.getDate() - days);
+      return dateText(date);
+    }
+
+    // Put days into groups, such as weekdays, and average each group.
+    // Groups with fewer than "enough" days get null, meaning "can't say yet".
+    function averageGroups(days, names, groupOf, enough) {
+      const totals = names.map(function () { return 0; });
+      const counts = names.map(function () { return 0; });
+      for (const day of days) {
+        totals[groupOf(day.date)] += day.value;
+        counts[groupOf(day.date)] += 1;
+      }
+      return names.map(function (name, i) {
+        return { name: name, average: counts[i] >= enough ? totals[i] / counts[i] : null };
+      });
+    }
+
+    // The groups we know enough about, smallest average first
+    function rankGroups(groups) {
+      return groups.filter(function (group) {
+        return group.average !== null;
+      }).sort(function (a, b) {
+        return a.average - b.average;
+      });
+    }
+
+    function averageOf(days) {
+      return days.reduce(function (sum, day) { return sum + day.value; }, 0) / days.length;
+    }
+
+    function coversTwoMonths(days) {
+      return new Set(days.map(function (day) { return day.date.slice(0, 7); })).size >= 2;
+    }
+
+    // --- Working out the eating patterns ---
+    function findFoodPatterns(start) {
+      const byDate = {};
+      const recent = entries.filter(function (entry) {
+        const date = dateText(entry.loggedAt);
+        return date >= start && date < todayText(); // Today isn't finished yet
+      });
+      for (const entry of recent) {
+        const date = dateText(entry.loggedAt);
+        byDate[date] = byDate[date] || { date: date, value: 0, times: [0, 0, 0, 0], foods: [] };
+        byDate[date].value += entry.calories;
+        byDate[date].times[foodTimeOf(entry.loggedAt)] += entry.calories;
+        byDate[date].foods.push(entry);
+      }
+
+      // A very low day probably means something wasn't logged, and would
+      // make that day of the week look better than it is
+      const lowest = target > 0 ? target / 2 : 1000;
+      const allDays = Object.values(byDate);
+      const days = allDays.filter(function (day) { return day.value >= lowest; });
+      const found = { days: days, skipped: allDays.length - days.length };
+      if (days.length < daysNeeded) return found;
+
+      found.average = averageOf(days);
+      found.weekdays = averageGroups(days, weekdays, weekdayOf, 2);
+      found.monthParts = coversTwoMonths(days) ? averageGroups(days, monthParts, monthPartOf, 5) : null;
+
+      const all = days.reduce(function (sum, day) { return sum + day.value; }, 0);
+      found.times = foodTimes.map(function (name, i) {
+        const total = days.reduce(function (sum, day) { return sum + day.times[i]; }, 0);
+        return { name: name, average: total / all * 100 };
+      });
+
+      // Which food adds the most calories overall?
+      const foods = {};
+      for (const day of days) {
+        for (const entry of day.foods) {
+          const key = entry.name.toLowerCase();
+          foods[key] = foods[key] || { name: entry.name, calories: 0, times: 0 };
+          foods[key].calories += entry.calories;
+          foods[key].times += 1;
+        }
+      }
+      found.topFood = Object.values(foods).sort(function (a, b) { return b.calories - a.calories; })[0];
+      found.topFood.share = found.topFood.calories / all * 100;
+      return found;
+    }
+
+    // --- Working out the exercise patterns ---
+    function findExercisePatterns(start) {
+      const recent = exercises.filter(function (exercise) { return exercise.date >= start; });
+      const found = { sessions: recent.length, days: [] };
+      if (recent.length === 0) return found;
+
+      // Count every day since you started logging, including days with none
+      let first = todayText();
+      for (const exercise of exercises) {
+        if (exercise.date < first) first = exercise.date;
+      }
+      if (first < start) first = start;
+      const byDate = {};
+      const day = toDate(first);
+      while (dateText(day) <= todayText()) {
+        byDate[dateText(day)] = { date: dateText(day), value: 0 };
+        day.setDate(day.getDate() + 1);
+      }
+
+      let activeMinutes = 0;
+      const strengthDays = new Set();
+      const times = [0, 0, 0];
+      for (const exercise of recent) {
+        byDate[exercise.date].value += exercise.minutes;
+        if (exercise.time) times[exerciseTimes.map(function (name) {
+          return name.toLowerCase();
+        }).indexOf(exercise.time)] += exercise.minutes;
+        if (strengthActivities.includes(exercise.name)) strengthDays.add(exercise.date);
+        // Hard minutes count double, and easy ones don't count, as in the NHS goal
+        if (!strengthOnly.includes(exercise.name)) {
+          if (exercise.effort === "moderate") activeMinutes += exercise.minutes;
+          if (exercise.effort === "hard") activeMinutes += exercise.minutes * 2;
+        }
+      }
+      // Don't count today against you until you've exercised
+      if (byDate[todayText()].value === 0) delete byDate[todayText()];
+
+      found.days = Object.values(byDate);
+      if (found.days.length < daysNeeded) return found;
+      const weeks = found.days.length / 7;
+      found.perWeek = averageOf(found.days) * 7;
+      found.activePerWeek = activeMinutes / weeks;
+      found.strengthPerWeek = strengthDays.size / weeks;
+      found.weekdays = averageGroups(found.days, weekdays, weekdayOf, 2);
+      found.monthParts = coversTwoMonths(found.days) ? averageGroups(found.days, monthParts, monthPartOf, 5) : null;
+      const timed = times[0] + times[1] + times[2];
+      found.times = timed === 0 ? null : exerciseTimes.map(function (name, i) {
+        return { name: name, average: times[i] / timed * 100 };
+      });
+      return found;
+    }
+
+    // --- Showing them ---
+    function kcalText(number) {
+      return withCommas(Math.round(number / 10) * 10) + " kcal"; // Nearest 10
+    }
+
+    function minutesText(number) {
+      return withCommas(Math.round(number)) + " min";
+    }
+
+    function percentText(number) {
+      return Math.round(number) + "%";
+    }
+
+    function addText(box, tag, className, text) {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.textContent = text;
+      box.append(element);
+      return element;
+    }
+
+    function addBars(box, title, finding, groups, toText) {
+      addText(box, "h3", "", title);
+      if (finding) addText(box, "p", "finding", finding);
+      const biggest = Math.max(...groups.map(function (group) { return group.average || 0; })) || 1;
+      for (const group of groups) {
+        const row = addText(box, "div", "bar-row", "");
+        addText(row, "span", "", group.name);
+        const track = addText(row, "div", "bar-track", "");
+        const known = group.average !== null;
+        if (known) {
+          addText(track, "div", "bar-fill", "").style.width = group.average / biggest * 100 + "%";
+        }
+        addText(row, "span", known ? "bar-value" : "bar-value no-data", known ? toText(group.average) : "Not yet");
+      }
+    }
+
+    // Is the gap between the ends big enough to mean something?
+    // 1.1 means the highest must be 10% above the lowest.
+    function isClearGap(ranked, gap) {
+      if (ranked.length < 2) return false;
+      return ranked[ranked.length - 1].average > ranked[0].average * gap;
+    }
+    const foodGap = 1.1;
+    const exerciseGap = 1.25; // Exercise varies more from week to week
+
+    // Name every group that's as good as tied: "Tuesday, Thursday and Sunday"
+    function namesNear(groups, value, closeEnough) {
+      const names = groups.filter(function (group) {
+        return Math.abs(group.average - value) <= closeEnough;
+      }).map(function (group) { return group.name; });
+      if (names.length > 4) return "most other days";
+      if (names.length === 1) return names[0];
+      return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+    }
+
+    // The same groups in their usual order, without the "not yet" ones
+    function knownGroups(groups) {
+      return groups.filter(function (group) { return group.average !== null; });
+    }
+
+    // "Best" is the closest to your target, not the least food
+    function describeFoodGroups(groups, wanted) {
+      const ranked = rankGroups(groups);
+      if (ranked.length < wanted) return "Keep logging. This needs a few more days to compare fairly.";
+      if (!isClearGap(ranked, foodGap)) return "Fairly even, with no clear best or worst.";
+      const known = knownGroups(groups);
+      const highest = ranked[ranked.length - 1];
+      const highestNames = namesNear(known, highest.average, 25);
+      if (target === 0) {
+        return "Lowest: " + namesNear(known, ranked[0].average, 25) + ". Highest: " + highestNames +
+          ". Set a daily target to see which is best.";
+      }
+      const closest = [...ranked].sort(function (a, b) {
+        return Math.abs(a.average - target) - Math.abs(b.average - target);
+      })[0];
+      const closestNames = namesNear(known, closest.average, 25);
+      if (highest.average <= target * 1.05) {
+        return "Closest to your target: " + closestNames + ". None run clearly over it.";
+      }
+      return "Best: " + closestNames + ", closest to your target. Worst: " + highestNames +
+        ", about " + kcalText(highest.average - target) + " over it.";
+    }
+
+    function describeExerciseGroups(groups, wanted) {
+      const ranked = rankGroups(groups);
+      if (ranked.length < wanted) return "Keep logging. This needs a few more days to compare fairly.";
+      if (!isClearGap(ranked, exerciseGap)) return "Fairly even, with no clear best or worst.";
+      const known = knownGroups(groups);
+      return "Most active: " + namesNear(known, ranked[ranked.length - 1].average, 1) +
+        ". Least active: " + namesNear(known, ranked[0].average, 1) + ".";
+    }
+
+    function biggestGroup(groups) {
+      return [...groups].sort(function (a, b) { return b.average - a.average; })[0];
+    }
+
+    function plural(number, word) {
+      return number + " " + word + (number === 1 ? "" : "s");
+    }
+
+    function renderFoodPatterns(food) {
+      const box = document.getElementById("food-patterns");
+      box.innerHTML = "";
+      const skipped = food.skipped === 0 ? "" :
+        " Left out " + plural(food.skipped, "very low day") + " that may not be fully logged.";
+
+      if (!food.weekdays) {
+        addText(box, "p", "empty", "You have " + plural(food.days.length, "full day") + " of food logged. " +
+          "Patterns appear after " + daysNeeded + "." + skipped);
+        return;
+      }
+      addText(box, "p", "finding", "You average " + kcalText(food.average) + " a day" +
+        (target > 0 ? ", against a target of " + withCommas(target) : "") +
+        ". Based on " + plural(food.days.length, "day") + "." + skipped);
+      addBars(box, "Day of the week", describeFoodGroups(food.weekdays, 4), food.weekdays, kcalText);
+      addBars(box, "Time of day", "Most calories: " + biggestGroup(food.times).name.toLowerCase() +
+        ". " + foodTimesHelp, food.times, percentText);
+      if (food.monthParts) {
+        addBars(box, "Time of the month", describeFoodGroups(food.monthParts, 3), food.monthParts, kcalText);
+      } else {
+        addText(box, "h3", "", "Time of the month");
+        addText(box, "p", "empty", "Needs food logged in two different months. Try a longer period above.");
+      }
+    }
+
+    function renderExercisePatterns(exercise) {
+      const box = document.getElementById("exercise-patterns");
+      box.innerHTML = "";
+      if (exercise.sessions === 0) {
+        addText(box, "p", "empty", "No exercise logged in this period.");
+        return;
+      }
+      if (!exercise.weekdays) {
+        addText(box, "p", "empty", "You've been logging exercise for " + plural(exercise.days.length, "day") +
+          ". Patterns appear after " + daysNeeded + ".");
+        return;
+      }
+      addText(box, "p", "finding", "You average " + minutesText(exercise.perWeek) + " a week. Based on " +
+        plural(exercise.sessions, "session") + " over " + plural(exercise.days.length, "day") + ".");
+      addBars(box, "Day of the week", describeExerciseGroups(exercise.weekdays, 4), exercise.weekdays, minutesText);
+      if (exercise.times) {
+        addBars(box, "Time of day", "Most minutes: " + biggestGroup(exercise.times).name.toLowerCase() + ".",
+          exercise.times, percentText);
+      }
+      if (exercise.monthParts) {
+        addBars(box, "Time of the month", "Average minutes a day. " +
+          describeExerciseGroups(exercise.monthParts, 3), exercise.monthParts, minutesText);
+      }
+    }
+
+    // --- Suggestions ---
+    // Each rule looks for one thing. The most important ones come first.
+    function findTips(food, exercise) {
+      const tips = [];
+      function add(title, advice) {
+        tips.push({ title: title, advice: advice });
+      }
+
+      if (food.weekdays) {
+        // Eating too little matters too, so check it before anything else
+        const tooLow = food.average < 1200 || (target > 0 && food.average < target * 0.75);
+        const ranked = rankGroups(food.weekdays);
+        const highest = ranked[ranked.length - 1];
+        const lateShare = food.times[2].average + food.times[3].average;
+
+        if (tooLow) {
+          add("Your logged calories look low",
+            "You average " + kcalText(food.average) + " a day. Check that drinks, snacks and cooking oil are logged. " +
+            "If it really is this low, talk to a GP or dietitian before cutting back any further.");
+        } else {
+          if (target > 0 && ranked.length >= 4 && isClearGap(ranked, foodGap) && highest.average > target * 1.1) {
+            add("Plan ahead for " + highest.name + "s",
+              "They average " + kcalText(highest.average - target) + " over your target. " +
+              "Deciding on your main meal and drinks beforehand can help.");
+          } else if (target > 0 && food.average > target * 1.1) {
+            add("You're over target most of the week",
+              "You average " + kcalText(food.average - target) + " a day over. Try slightly smaller portions " +
+              "of your biggest meal, or check that your target is realistic.");
+          }
+          // Only worth mentioning if you're over target
+          if (target > 0 && food.average > target * 1.05 && food.topFood.share >= 15 && food.topFood.times >= 3) {
+            add("Your biggest single source: " + food.topFood.name,
+              "It makes up " + percentText(food.topFood.share) + " of your calories, and you're over target on average. " +
+              "A smaller portion, or having it less often, could make a real difference.");
+          }
+          if (lateShare >= 55) {
+            add("Most of your calories come after 5pm",
+              "That's " + percentText(lateShare) + " of them. If you get very hungry by then, " +
+              "a more filling breakfast or lunch may help.");
+          }
+        }
+      }
+
+      if (exercise.weekdays) {
+        const ranked = rankGroups(exercise.weekdays);
+        const active = Math.round(exercise.activePerWeek);
+        if (active < 150) {
+          const quietest = ranked.length >= 4 && isClearGap(ranked, exerciseGap) ? ranked[0].name : "";
+          const isTied = ranked.length >= 2 && ranked[1].average - ranked[0].average <= 1;
+          add("Build up to 150 active minutes a week",
+            "You average about " + active + ", counting hard minutes twice and leaving out easy ones. " +
+            (quietest ? quietest + (isTied ? " is one of your quietest days" : " is your quietest day") +
+              ", so a brisk walk then is a good place to start."
+              : "A brisk 20-minute walk on a few more days is a good place to start."));
+        } else {
+          add("You're meeting the weekly activity goal",
+            "You average about " + active + " active minutes a week, and the goal is 150. Keep it up.");
+        }
+        if (exercise.strengthPerWeek < 1.75) {
+          add("Add some strength exercise",
+            "The goal is 2 days a week, working all your main muscles. " +
+            "Weights, Pilates, yoga or bodyweight exercises at home all count.");
+        }
+      }
+
+      if (tips.length === 0) {
+        if (food.weekdays) {
+          add("Nothing stands out", "Your eating looks steady. Log some exercise to get suggestions on that too.");
+        } else {
+          add("Not enough to go on yet",
+            "Log at least " + daysNeeded + " full days of food, or a week of exercise, and suggestions will appear here.");
+        }
+      }
+      return tips.slice(0, 4);
+    }
+
+    function renderTrends() {
+      const chosen = document.querySelector('[name="trend-days"]:checked').value;
+      const start = daysAgo(Number(chosen));
+      const food = findFoodPatterns(start);
+      const exercise = findExercisePatterns(start);
+      renderFoodPatterns(food);
+      renderExercisePatterns(exercise);
+
+      const list = document.getElementById("tips");
+      list.innerHTML = "";
+      for (const tip of findTips(food, exercise)) {
+        const item = document.createElement("li");
+        addText(item, "strong", "", tip.title);
+        item.append(tip.advice);
+        list.append(item);
+      }
+    }
+
+    document.getElementById("trend-period").addEventListener("change", renderTrends);
+    // Your log may have changed on another screen
+    window.addEventListener("hashchange", renderTrends);
+    renderTrends();
+
     // --- CSV export ---
     // A CSV file is plain text: one line per row, commas between columns.
 
@@ -2929,6 +3871,22 @@
       return makeCsv(rows);
     }
 
+    function exerciseCsv() {
+      const rows = [["Date", "Time of day", "Exercise", "Minutes", "Effort", "Calories burned", "Estimated"]];
+      for (const exercise of [...exercises].reverse()) {
+        rows.push([
+          exercise.date,
+          exercise.time || "", // Older entries don't have one
+          exercise.name,
+          exercise.minutes,
+          exercise.effort,
+          exercise.calories,
+          exercise.estimated ? "yes" : "no"
+        ]);
+      }
+      return makeCsv(rows);
+    }
+
     // Make a file in the browser and download it with a temporary link.
     // "\uFEFF" at the start tells Excel to read accents like é correctly.
     function downloadCsv(name, csv) {
@@ -2963,6 +3921,15 @@
       }
       downloadCsv("weight", weightCsv());
       exportNote.textContent = "Weights exported: " + weights.length + ". Check your downloads.";
+    });
+
+    document.getElementById("export-exercise").addEventListener("click", function () {
+      if (exercises.length === 0) {
+        exportNote.textContent = "There's no exercise to export yet.";
+        return;
+      }
+      downloadCsv("exercise", exerciseCsv());
+      exportNote.textContent = "Exercise entries exported: " + exercises.length + ". Check your downloads.";
     });
 
     // Show the saved entries as soon as the page opens
