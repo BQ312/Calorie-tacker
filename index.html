@@ -11,26 +11,130 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Calories">
-  <meta name="theme-color" content="#f3f5f4">
+  <!-- Colours the strip at the top of the phone to match -->
+  <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1210" media="(prefers-color-scheme: dark)">
 
   <!-- CSS: how the page looks -->
   <style>
+    /* Every colour has a name, set once here. To change the look of the whole
+       app, change a colour in this list. */
+    :root {
+      color-scheme: light dark; /* Boxes and date pickers follow along too */
+      --page: #f4f6f5;
+      --card: #ffffff;
+      --text: #16211b;
+      --muted: #56645c;
+      --line: #e4eae7;
+      --field-line: #7d8a83;
+      --green: #1b7a4b;
+      --green-strong: #0c4a2c;
+      --green-soft: #e3f3ea;
+      --on-green: #ffffff;
+      --track: #e4ebe7;
+      --slot: #eef1f0;
+      --over: #b45309;
+      --danger: #b42318;
+      --on-danger: #ffffff;
+      --focus: #c77700;
+    }
+
+    /* The same names with different colours, used when the phone is in dark mode */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #0e1210;
+        --card: #1a201d;
+        --text: #eef3f0;
+        --muted: #a3b0a9;
+        --line: #2d3732;
+        --field-line: #74827a;
+        --green: #4ade94;
+        --green-strong: #c4f7da;
+        --green-soft: #1d3529;
+        --on-green: #08301b;
+        --track: #2b3630;
+        --slot: #252d29;
+        --over: #f5a524;
+        --danger: #ff9b8f;
+        --on-danger: #3b0a05;
+        --focus: #f5c451;
+      }
+    }
+
     * {
       box-sizing: border-box;
+    }
+
+    /* Hidden things stay hidden, whatever the rules below say */
+    [hidden] {
+      display: none !important;
+    }
+
+    /* --- Animations: short and small --- */
+    .screen {
+      animation: slide-in 0.25s ease-out;
+    }
+
+    #found-list li,
+    #food-list li.new {
+      animation: slide-in 0.35s ease-out;
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(8px); }
+    }
+
+    @keyframes pulse {
+      from { box-shadow: 0 0 0 0 var(--danger); }
+      to { box-shadow: 0 0 0 12px transparent; }
+    }
+
+    /* Some people turn animations off in their phone settings. Respect that. */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* --- Icons --- */
+    .icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .with-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
     }
 
     body {
       margin: 0 auto;
       max-width: 480px;
-      padding: 24px 16px;
+      /* The extra space at the bottom keeps the menu from covering anything */
+      padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
       font-family: system-ui, sans-serif;
-      color: #1f2933;
-      background: #f3f5f4;
+      color: var(--text);
+      background: var(--page);
     }
 
     h1 {
       margin: 0 0 16px;
-      font-size: 26px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
     }
 
     h2 {
@@ -41,9 +145,9 @@
     /* Each white box on the page */
     .card {
       margin-bottom: 16px;
-      padding: 16px;
-      border-radius: 12px;
-      background: white;
+      padding: 20px;
+      border-radius: 20px;
+      background: var(--card);
     }
 
     .total {
@@ -62,33 +166,136 @@
     button {
       width: 100%;
       padding: 12px;
-      border-radius: 8px;
+      border-radius: 12px;
       font: inherit;
     }
 
     input {
       margin-bottom: 12px;
-      border: 1px solid #7b8794;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--field-line);
     }
 
     button {
       border: none;
-      color: white;
-      background: #1b7a4b;
+      color: var(--on-green);
+      background: var(--green);
       font-weight: 600;
       cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    /* Buttons dip slightly when you press them */
+    button:active {
+      transform: scale(0.97);
     }
 
     .empty {
       margin: 0;
-      color: #52606d;
+      color: var(--muted);
     }
 
-    progress {
-      width: 100%;
-      height: 12px;
-      margin-top: 12px;
-      accent-color: #1b7a4b;
+    /* The ring, with the number sitting on top of its middle */
+    .ring-area {
+      position: relative;
+      width: 200px;
+      margin: 0 auto;
+    }
+
+    .ring {
+      display: block;
+      transform: rotate(-90deg); /* Start at the top, not the right */
+    }
+
+    .ring circle {
+      fill: none;
+      stroke-width: 9;
+    }
+
+    .ring .track { stroke: var(--track); }
+    .ring .filled {
+      stroke: var(--green);
+      stroke-linecap: round;
+      transition: stroke-dasharray 0.6s ease-out, stroke 0.3s;
+    }
+    .ring .filled.over { stroke: var(--over); }
+
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #ring-number {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #ring-label,
+    #today-detail {
+      color: var(--muted);
+    }
+
+    #today-detail {
+      margin: 12px 0 0;
+      text-align: center;
+    }
+
+    #today-detail a {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    /* The menu stays at the bottom of the screen while you scroll */
+    .menu {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      justify-content: center;
+      padding-bottom: env(safe-area-inset-bottom);
+      border-top: 1px solid var(--line);
+      background: var(--card);
+    }
+
+    .menu a {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      max-width: 120px;
+      padding: 8px 4px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .menu a[aria-current="page"] { color: var(--green); }
+
+    /* The current screen's icon gets a coloured pill behind it */
+    .menu a[aria-current="page"] svg { background: var(--green-soft); }
+
+    .menu svg {
+      width: 56px;
+      height: 32px;
+      padding: 4px 16px;
+      border-radius: 16px;
+      transition: background 0.2s;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .target-text {
@@ -98,14 +305,11 @@
     summary {
       margin-top: 8px;
       padding: 8px 0;
-      color: #1b7a4b;
+      color: var(--green);
       font-weight: 600;
       cursor: pointer;
     }
 
-    #target-form {
-      padding-top: 8px;
-    }
 
     #profile-details {
       margin-bottom: 8px;
@@ -127,8 +331,8 @@
     }
 
     .presets button {
-      color: #1b7a4b;
-      background: #e3f3ea;
+      color: var(--green);
+      background: var(--green-soft);
     }
 
     /* Small / Medium / Large: three choices side by side */
@@ -151,8 +355,9 @@
       flex: 1;
       margin: 0;
       padding: 12px 4px;
-      border: 1px solid #7b8794;
-      border-radius: 8px;
+      border: 1px solid var(--field-line);
+      border-radius: 12px;
+      transition: background 0.2s;
       text-align: center;
       cursor: pointer;
     }
@@ -167,28 +372,33 @@
     }
 
     .sizes label:has(input:checked) {
-      border-color: #1b7a4b;
-      color: white;
-      background: #1b7a4b;
+      border-color: var(--green);
+      color: var(--on-green);
+      background: var(--green);
     }
 
     .sizes label:has(input:focus-visible) {
-      outline: 3px solid #f0b429;
+      outline: 3px solid var(--focus);
     }
 
     #estimate-button {
       margin-bottom: 12px;
-      color: #1b7a4b;
-      background: #e3f3ea;
+      color: var(--green);
+      background: var(--green-soft);
     }
 
     #speak-button {
-      margin-bottom: 12px;
+      margin-bottom: 16px;
+      padding: 16px;
+      border-radius: 999px;
+      font-size: 17px;
     }
 
     /* Red while the microphone is on, so it's obvious */
     #speak-button.listening {
-      background: #b42318;
+      color: var(--on-danger);
+      background: var(--danger);
+      animation: pulse 1.2s ease-out infinite;
     }
 
     /* The checklist shown when you mention several foods */
@@ -203,7 +413,7 @@
       align-items: center;
       gap: 8px;
       padding: 8px 0;
-      border-top: 1px solid #e4e7eb;
+      border-top: 1px solid var(--line);
     }
 
     #found-list label {
@@ -217,7 +427,7 @@
 
     .found-note {
       display: block;
-      color: #52606d;
+      color: var(--muted);
       font-size: 14px;
       font-weight: 400;
     }
@@ -229,23 +439,23 @@
 
     .note {
       margin: 0 0 12px;
-      color: #52606d;
+      color: var(--muted);
     }
 
     select {
       width: 100%;
       margin-bottom: 12px;
       padding: 12px;
-      border: 1px solid #7b8794;
-      border-radius: 8px;
+      border: 1px solid var(--field-line);
+      border-radius: 12px;
       color: inherit;
-      background: white;
+      background: var(--card);
       font: inherit;
     }
 
     .error {
       margin: 12px 0 0;
-      color: #b42318;
+      color: var(--danger);
     }
 
     /* Past food buttons sit side by side and wrap onto new lines */
@@ -256,10 +466,16 @@
     }
 
     #past-foods button {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       width: auto;
+      padding: 10px 14px;
+      border-radius: 20px;
+      text-align: left;
       max-width: 100%;
-      color: #1b7a4b;
-      background: #e3f3ea;
+      color: var(--green);
+      background: var(--green-soft);
       overflow-wrap: anywhere;
     }
 
@@ -284,20 +500,20 @@
       touch-action: pan-y; /* Slide sideways to read values, up or down to scroll */
     }
 
-    .chart text { fill: #52606d; }
-    .chart .grid { stroke: #e4e7eb; }
-    .chart .bar { fill: #1b7a4b; }
-    .chart .bar.selected { fill: #0c4a2c; }
-    .chart .slot { fill: #eef1f0; }
-    .chart .target-line { stroke: #52606d; stroke-width: 1.5; stroke-dasharray: 6 4; }
-    .chart .target-halo { stroke: white; stroke-width: 4; }
-    .chart .line { fill: none; stroke: #1b7a4b; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-    .chart .dot { fill: #1b7a4b; stroke: white; stroke-width: 2; }
-    .chart .crosshair { stroke: #7b8794; }
+    .chart text { fill: var(--muted); }
+    .chart .grid { stroke: var(--line); }
+    .chart .bar { fill: var(--green); }
+    .chart .bar.selected { fill: var(--green-strong); }
+    .chart .slot { fill: var(--slot); }
+    .chart .target-line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+    .chart .target-halo { stroke: var(--card); stroke-width: 4; }
+    .chart .line { fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .chart .dot { fill: var(--green); stroke: var(--card); stroke-width: 2; }
+    .chart .crosshair { stroke: var(--field-line); }
 
     .chart-caption {
       margin: 12px 0 4px;
-      color: #52606d;
+      color: var(--muted);
     }
 
     .chart-readout {
@@ -314,7 +530,7 @@
     th,
     td {
       padding: 6px 0;
-      border-top: 1px solid #e4e7eb;
+      border-top: 1px solid var(--line);
       text-align: left;
     }
 
@@ -333,7 +549,7 @@
       min-width: 0;
       min-height: 46px;
       color: inherit;
-      background: white;
+      background: var(--card);
       -webkit-appearance: none;
       appearance: none;
     }
@@ -343,7 +559,7 @@
     }
 
     .weight-difference {
-      color: #52606d;
+      color: var(--muted);
     }
 
     #food-list,
@@ -354,7 +570,7 @@
     }
 
     .food-time {
-      color: #52606d;
+      color: var(--muted);
     }
 
     #food-list {
@@ -362,13 +578,18 @@
     }
 
     /* One row in the food log or weight history */
+    #food-list li:first-child,
+    #found-list li:first-child {
+      border-top: none;
+    }
+
     #food-list li,
     #weight-list li {
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 8px 0;
-      border-top: 1px solid #e4e7eb;
+      border-top: 1px solid var(--line);
     }
 
     .food-name {
@@ -377,32 +598,188 @@
       overflow-wrap: anywhere;
     }
 
+    /* A quiet cross. It's 44px wide so it's still easy to tap. */
     .delete-button {
-      width: auto;
-      color: #b42318;
-      background: #fdecea;
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: -12px;
+      padding: 0;
+      color: var(--muted);
+      background: none;
     }
+
+    .delete-button:hover { color: var(--danger); }
   </style>
 </head>
 
 <!-- HTML: what is on the page -->
 <body>
-  <h1>Calorie Tracker</h1>
+  <!-- Icon drawings. They're invisible here and used by name further down,
+       for example with href="#icon-mic". -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="M11 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 16v4M17 18h4"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-cross" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  </svg>
+
+  <!-- The app has four screens. Only one shows at a time, and the menu at the
+       bottom switches between them. -->
+  <h1 id="screen-title">Today</h1>
+
+  <div class="screen" data-screen="today">
+  <section class="card">
+    <div class="ring-area">
+      <!-- pathLength="100" lets us fill the ring using a percentage -->
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="track" cx="60" cy="60" r="54"></circle>
+        <circle class="filled" id="ring-filled" cx="60" cy="60" r="54" pathLength="100"></circle>
+      </svg>
+      <div class="ring-text">
+        <span id="ring-number">0</span>
+        <span id="ring-label">kcal today</span>
+      </div>
+    </div>
+    <p id="today-detail"></p>
+  </section>
 
   <section class="card">
-    <h2>Today</h2>
-    <p class="total"><span id="total">0</span> kcal</p>
+    <h2>Add food or drink</h2>
+    <!-- novalidate: we show our own error message instead of the browser's -->
+    <form id="food-form" novalidate>
+      <button type="button" id="speak-button" class="with-icon">
+        <svg class="icon" aria-hidden="true"><use href="#icon-mic"/></svg>
+        <span id="speak-label">Speak</span>
+      </button>
+      <p class="note" id="speak-note" role="status" hidden></p>
 
-    <!-- Only shown once you've set a target -->
-    <div id="target-progress" hidden>
-      <progress id="target-bar" aria-label="Progress towards daily target"></progress>
-      <p class="target-text" id="target-text"></p>
+      <label for="food-name">Item</label>
+      <input id="food-name" type="text" placeholder="e.g. Banana" autocomplete="off">
+
+      <!-- Everything below stays hidden until there's something in the box -->
+      <div id="add-details" hidden>
+      <!-- Hidden while the checklist of several foods is showing -->
+      <div id="single-food">
+        <fieldset class="sizes">
+          <legend>Portion size</legend>
+          <label><input type="radio" name="size" value="small">Small</label>
+          <label><input type="radio" name="size" value="medium" checked>Medium</label>
+          <label><input type="radio" name="size" value="large">Large</label>
+        </fieldset>
+
+        <label for="food-calories">Calories</label>
+        <input id="food-calories" type="number" inputmode="numeric" min="0" placeholder="e.g. 105">
+      </div>
+
+      <button type="button" id="estimate-button" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"/></svg>Estimate calories</button>
+      <p class="note" id="estimate-note" role="status" hidden></p>
+
+      <!-- Only shown when the food isn't in our list -->
+      <div id="rough-guess" hidden>
+        <label for="rough-guess-select">What is it closest to?</label>
+        <select id="rough-guess-select">
+          <option value="">Choose one</option>
+          <option value="100">Light snack or piece of fruit (100)</option>
+          <option value="250">Sweet treat or filling snack (250)</option>
+          <option value="400">Light meal (400)</option>
+          <option value="650">Full meal (650)</option>
+          <option value="1000">Large or takeaway meal (1000)</option>
+          <option value="140">Sugary or alcoholic drink (140)</option>
+          <option value="300">Creamy drink or milkshake (300)</option>
+        </select>
+      </div>
+
+      <!-- Only shown when you mention more than one food -->
+      <div id="found-foods" hidden>
+        <ul id="found-list"></ul>
+        <p id="found-total"></p>
+      </div>
+
+      <button type="submit" id="add-button" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg><span id="add-label">Add</span></button>
+      </div>
+      <p class="error" id="error-message" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <!-- Only shown once you've logged something -->
+  <section class="card" id="past-section" hidden>
+    <h2>Add again</h2>
+    <div id="past-foods"></div>
+    <p class="note" id="past-note" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>Log</h2>
+    <p class="empty" id="empty-message">No food logged yet.</p>
+    <ul id="food-list" hidden></ul>
+  </section>
+
+  </div>
+
+  <div class="screen" data-screen="charts" hidden>
+  <section class="card">
+    <h2>Calories over time</h2>
+    <fieldset class="sizes" id="chart-views">
+      <legend>Show</legend>
+      <label><input type="radio" name="chart-view" value="daily" checked>Daily</label>
+      <label><input type="radio" name="chart-view" value="weekly">Weekly</label>
+      <label><input type="radio" name="chart-view" value="monthly">Monthly</label>
+    </fieldset>
+    <p class="empty" id="calorie-chart-empty">Log some food to see your chart.</p>
+    <!-- The JavaScript draws the chart inside the svg -->
+    <div id="calorie-chart-area" hidden>
+      <p class="chart-caption" id="calorie-caption"></p>
+      <svg class="chart" id="calorie-chart" tabindex="0" role="slider" aria-label="Calories over time"></svg>
+      <p class="chart-readout" id="calorie-readout"></p>
+      <details>
+        <summary>Show as a table</summary>
+        <table id="calorie-table"></table>
+      </details>
+    </div>
+  </section>
+
+  </div>
+
+  <div class="screen" data-screen="weight" hidden>
+  <section class="card">
+    <div id="weight-summary" hidden>
+      <p class="total" id="latest-weight"></p>
+      <p class="target-text" id="weight-change"></p>
     </div>
 
-    <!-- details opens and closes when you tap its summary, with no JavaScript -->
-    <details id="target-details">
-      <summary id="target-summary">Set daily target</summary>
+    <!-- Needs weights on at least two dates -->
+    <div id="weight-chart-area" hidden>
+      <p class="chart-caption">Weight over time (kg)</p>
+      <svg class="chart" id="weight-chart" tabindex="0" role="slider" aria-label="Weight over time"></svg>
+      <p class="chart-readout" id="weight-readout"></p>
+    </div>
 
+    <form id="weight-form" novalidate>
+      <label for="weight-date">Date</label>
+      <input id="weight-date" type="date">
+
+      <label for="weight-kg">Weight (kg)</label>
+      <input id="weight-kg" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="e.g. 70.5">
+
+      <button type="submit" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Save weight</button>
+      <p class="error" id="weight-error" role="alert" hidden></p>
+    </form>
+
+    <ul id="weight-list" hidden></ul>
+  </section>
+
+  </div>
+
+  <div class="screen" data-screen="settings" hidden>
+  <section class="card">
+    <h2>Daily target</h2>
+    <p class="note" id="target-note" role="status"></p>
       <!-- Works out a personal estimate and puts it in the target box below -->
       <details id="profile-details">
         <summary>Work it out from my details</summary>
@@ -446,135 +823,41 @@
 
         <label for="target-input">Or enter your own (kcal)</label>
         <input id="target-input" type="number" inputmode="numeric" min="1">
-        <button type="submit">Save target</button>
+        <button type="submit" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Save target</button>
         <p class="error" id="target-error" role="alert" hidden></p>
       </form>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2>Add food or drink</h2>
-    <!-- novalidate: we show our own error message instead of the browser's -->
-    <form id="food-form" novalidate>
-      <button type="button" id="speak-button">Speak</button>
-      <p class="note" id="speak-note" role="status" hidden></p>
-
-      <label for="food-name">Item</label>
-      <input id="food-name" type="text" placeholder="e.g. Banana" autocomplete="off">
-
-      <!-- Hidden while the checklist of several foods is showing -->
-      <div id="single-food">
-        <fieldset class="sizes">
-          <legend>Portion size</legend>
-          <label><input type="radio" name="size" value="small">Small</label>
-          <label><input type="radio" name="size" value="medium" checked>Medium</label>
-          <label><input type="radio" name="size" value="large">Large</label>
-        </fieldset>
-
-        <label for="food-calories">Calories</label>
-        <input id="food-calories" type="number" inputmode="numeric" min="0" placeholder="e.g. 105">
-      </div>
-
-      <button type="button" id="estimate-button">Estimate calories</button>
-      <p class="note" id="estimate-note" role="status" hidden></p>
-
-      <!-- Only shown when the food isn't in our list -->
-      <div id="rough-guess" hidden>
-        <label for="rough-guess-select">What is it closest to?</label>
-        <select id="rough-guess-select">
-          <option value="">Choose one</option>
-          <option value="100">Light snack or piece of fruit (100)</option>
-          <option value="250">Sweet treat or filling snack (250)</option>
-          <option value="400">Light meal (400)</option>
-          <option value="650">Full meal (650)</option>
-          <option value="1000">Large or takeaway meal (1000)</option>
-          <option value="140">Sugary or alcoholic drink (140)</option>
-          <option value="300">Creamy drink or milkshake (300)</option>
-        </select>
-      </div>
-
-      <!-- Only shown when you mention more than one food -->
-      <div id="found-foods" hidden>
-        <ul id="found-list"></ul>
-        <p id="found-total"></p>
-      </div>
-
-      <button type="submit" id="add-button">Add</button>
-      <p class="error" id="error-message" role="alert" hidden></p>
-    </form>
-  </section>
-
-  <!-- Only shown once you've logged something -->
-  <section class="card" id="past-section" hidden>
-    <h2>Add again</h2>
-    <div id="past-foods"></div>
-    <p class="note" id="past-note" role="status"></p>
-  </section>
-
-  <section class="card">
-    <h2>Log</h2>
-    <p class="empty" id="empty-message">No food logged yet.</p>
-    <ul id="food-list" hidden></ul>
-  </section>
-
-  <section class="card">
-    <h2>Calories over time</h2>
-    <fieldset class="sizes" id="chart-views">
-      <legend>Show</legend>
-      <label><input type="radio" name="chart-view" value="daily" checked>Daily</label>
-      <label><input type="radio" name="chart-view" value="weekly">Weekly</label>
-      <label><input type="radio" name="chart-view" value="monthly">Monthly</label>
-    </fieldset>
-    <p class="empty" id="calorie-chart-empty">Log some food to see your chart.</p>
-    <!-- The JavaScript draws the chart inside the svg -->
-    <div id="calorie-chart-area" hidden>
-      <p class="chart-caption" id="calorie-caption"></p>
-      <svg class="chart" id="calorie-chart" tabindex="0" role="slider" aria-label="Calories over time"></svg>
-      <p class="chart-readout" id="calorie-readout"></p>
-      <details>
-        <summary>Show as a table</summary>
-        <table id="calorie-table"></table>
-      </details>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Weight</h2>
-    <div id="weight-summary" hidden>
-      <p class="total" id="latest-weight"></p>
-      <p class="target-text" id="weight-change"></p>
-    </div>
-
-    <!-- Needs weights on at least two dates -->
-    <div id="weight-chart-area" hidden>
-      <p class="chart-caption">Weight over time (kg)</p>
-      <svg class="chart" id="weight-chart" tabindex="0" role="slider" aria-label="Weight over time"></svg>
-      <p class="chart-readout" id="weight-readout"></p>
-    </div>
-
-    <form id="weight-form" novalidate>
-      <label for="weight-date">Date</label>
-      <input id="weight-date" type="date">
-
-      <label for="weight-kg">Weight (kg)</label>
-      <input id="weight-kg" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="e.g. 70.5">
-
-      <button type="submit">Save weight</button>
-      <p class="error" id="weight-error" role="alert" hidden></p>
-    </form>
-
-    <ul id="weight-list" hidden></ul>
   </section>
 
   <section class="card">
     <h2>Export</h2>
     <p class="note">Save your logs as CSV files for Excel or Google Sheets.</p>
     <div class="presets">
-      <button type="button" id="export-food">Food log</button>
-      <button type="button" id="export-weight">Weight log</button>
+      <button type="button" id="export-food" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Food log</button>
+      <button type="button" id="export-weight" class="with-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Weight log</button>
     </div>
     <p class="note" id="export-note" role="status"></p>
   </section>
+
+  </div>
+
+  <nav class="menu" aria-label="Main menu">
+    <a href="#today">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>
+      Today
+    </a>
+    <a href="#charts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>
+      Charts
+    </a>
+    <a href="#weight">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10a6 6 0 0 1 8 0M12 12l1.5-3"/></svg>
+      Weight
+    </a>
+    <a href="#settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      Settings
+    </a>
+  </nav>
 
   <!-- JavaScript: what the page does -->
   <script>
@@ -583,7 +866,19 @@
     const nameInput = document.getElementById("food-name");
     const caloriesInput = document.getElementById("food-calories");
     const errorMessage = document.getElementById("error-message");
-    const totalText = document.getElementById("total");
+
+    // Make one of the icons drawn at the top of the page, such as "cross"
+    function makeIcon(name) {
+      const svgAddress = "http://www.w3.org/2000/svg"; // SVG needs this label
+      const icon = document.createElementNS(svgAddress, "svg");
+      icon.setAttribute("class", "icon");
+      icon.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS(svgAddress, "use");
+      use.setAttribute("href", "#icon-" + name);
+      icon.append(use);
+      return icon;
+    }
+
     const emptyMessage = document.getElementById("empty-message");
     const foodList = document.getElementById("food-list");
     const estimateButton = document.getElementById("estimate-button");
@@ -661,7 +956,7 @@
       { names: ["pie"], portion: "1 individual pie", calories: 500 },
       { names: ["quiche"], portion: "1 slice", calories: 400 },
       { names: ["toastie"], portion: "1 toastie", calories: 450 },
-      { names: ["bacon roll", "sausage roll"], portion: "1 roll", calories: 350 },
+      { names: ["bacon roll"], portion: "1 roll", calories: 350 },
 
       // Parts of a meal
       { names: ["chicken", "chicken breast"], portion: "1 cooked breast", calories: 250, weight: 150 },
@@ -730,14 +1025,347 @@
       { names: ["coke", "cola", "pepsi", "soda", "lemonade", "fizzy drink"], portion: "1 can", calories: 140, weight: 330 },
       { names: ["diet coke", "coke zero", "diet pepsi", "pepsi max", "diet soda"], portion: "1 can", calories: 1, weight: 330 },
       { names: ["energy drink", "red bull"], portion: "1 small can", calories: 110, weight: 250 },
-      { names: ["bottle beer", "bottle lager", "can beer", "can lager"], portion: "1 bottle or can (330 ml)", calories: 140, weight: 330 },
-      { names: ["beer", "lager"], portion: "1 pint", calories: 220, weight: 568 },
-      { names: ["cider"], portion: "1 pint", calories: 240, weight: 568 },
+      { names: ["beer", "lager"], portion: "1 pint", calories: 220, weight: 568, pint: true },
+      { names: ["cider"], portion: "1 pint", calories: 240, weight: 568, pint: true },
       { names: ["bottle wine", "bottle red wine", "bottle white wine"], portion: "1 whole bottle (750 ml)", calories: 640, weight: 750 },
       { names: ["wine", "red wine", "white wine"], portion: "1 medium glass", calories: 150, weight: 175 },
       { names: ["prosecco", "champagne"], portion: "1 glass", calories: 90, weight: 125 },
       { names: ["gin tonic"], portion: "1 single", calories: 150 },
-      { names: ["cocktail"], portion: "1 cocktail", calories: 220 }
+      { names: ["cocktail"], portion: "1 cocktail", calories: 220 },
+
+      // Beers and ciders by name. pint: true means a bottle counts as 330 ml
+      // and a can as 440 ml.
+      { names: ["guinness"], portion: "1 pint", calories: 200, weight: 568, pint: true },
+      { names: ["guinness zero", "alcohol free guinness", "non alcoholic guinness"], portion: "1 pint", calories: 95, weight: 568, pint: true },
+      { names: ["stout", "murphys", "beamish"], portion: "1 pint", calories: 210, weight: 568, pint: true },
+      { names: ["stella", "stella artois"], portion: "1 pint", calories: 220, weight: 568, pint: true },
+      { names: ["carling", "fosters", "carlsberg", "tennents", "amstel", "coors"], portion: "1 pint", calories: 190, weight: 568, pint: true },
+      { names: ["heineken", "kronenbourg", "budweiser", "becks", "cruzcampo"], portion: "1 pint", calories: 227, weight: 568, pint: true },
+      { names: ["peroni", "corona", "asahi", "estrella", "birra moretti", "moretti", "madri", "cobra", "tiger beer"], portion: "1 pint", calories: 235, weight: 568, pint: true },
+      { names: ["san miguel"], portion: "1 pint", calories: 256, weight: 568, pint: true },
+      { names: ["ipa", "pale ale", "craft beer", "punk ipa", "neck oil", "camden hells"], portion: "1 pint", calories: 235, weight: 568, pint: true },
+      { names: ["bitter", "ale", "real ale", "john smiths", "doom bar", "london pride"], portion: "1 pint", calories: 195, weight: 568, pint: true },
+      { names: ["wheat beer", "erdinger", "blue moon"], portion: "1 pint", calories: 250, weight: 568, pint: true },
+      { names: ["light beer", "low calorie beer"], portion: "1 pint", calories: 155, weight: 568, pint: true },
+      { names: ["alcohol free beer", "alcohol free lager", "non alcoholic beer", "heineken zero"], portion: "1 pint", calories: 120, weight: 568, pint: true },
+      { names: ["shandy"], portion: "1 pint", calories: 150, weight: 568, pint: true },
+      { names: ["strongbow", "magners", "bulmers", "thatchers", "aspall", "inches cider"], portion: "1 pint", calories: 220, weight: 568, pint: true },
+      { names: ["fruit cider", "kopparberg", "rekorderlig", "dark fruit", "strongbow dark fruit"], portion: "1 pint", calories: 270, weight: 568, pint: true },
+
+      // Spirits, mixers and cocktails
+      { names: ["vodka", "gin", "rum", "whisky", "whiskey", "brandy", "cognac", "tequila", "jack daniels", "bourbon", "sambuca", "jagermeister", "shot"], portion: "1 single (25 ml)", calories: 56, weight: 25 },
+      { names: ["double vodka", "double gin", "double rum", "double whisky", "double whiskey", "double brandy", "double bourbon", "double jack daniels"], portion: "1 double (50 ml)", calories: 112, weight: 50 },
+      { names: ["vodka coke", "rum coke", "whisky coke", "whiskey coke", "jack daniels coke", "bourbon coke", "vodka lemonade", "gin lemonade", "vodka orange juice", "whisky ginger ale", "whiskey ginger ale", "rum ginger beer"], portion: "1 single with 150 ml mixer", calories: 120 },
+      { names: ["double vodka coke", "double rum coke", "double whisky coke", "double whiskey coke", "double jack daniels coke", "double vodka lemonade", "double gin lemonade", "double gin tonic"], portion: "1 double with 150 ml mixer", calories: 170 },
+      { names: ["gin slimline tonic", "vodka slimline tonic", "vodka soda", "gin soda", "vodka diet coke", "rum diet coke", "whisky diet coke", "whiskey diet coke", "jack daniels diet coke", "gin diet lemonade", "vodka coke zero", "rum coke zero"], portion: "1 single with a diet mixer", calories: 57 },
+      { names: ["vodka tonic"], portion: "1 single with 150 ml mixer", calories: 110 },
+      { names: ["aperol spritz", "hugo spritz", "spritz"], portion: "1 glass", calories: 160 },
+      { names: ["pimms"], portion: "1 glass with lemonade", calories: 160 },
+      { names: ["mojito"], portion: "1 glass", calories: 180 },
+      { names: ["margarita"], portion: "1 glass", calories: 220 },
+      { names: ["espresso martini"], portion: "1 glass", calories: 220 },
+      { names: ["pornstar martini", "passion fruit martini"], portion: "1 glass", calories: 230 },
+      { names: ["martini", "negroni", "old fashioned", "cosmopolitan", "daiquiri", "manhattan"], portion: "1 glass", calories: 180 },
+      { names: ["pina colada", "long island iced tea"], portion: "1 glass", calories: 300 },
+      { names: ["bloody mary"], portion: "1 glass", calories: 140 },
+      { names: ["white russian"], portion: "1 glass", calories: 280 },
+      { names: ["jagerbomb"], portion: "1 glass", calories: 130 },
+      { names: ["hard seltzer", "white claw"], portion: "1 can (330 ml)", calories: 95, weight: 330 },
+      { names: ["baileys", "irish cream"], portion: "1 glass (50 ml)", calories: 165, weight: 50 },
+      { names: ["port", "sherry"], portion: "1 small glass (50 ml)", calories: 75, weight: 50 },
+      { names: ["mulled wine"], portion: "1 glass (175 ml)", calories: 200, weight: 175 },
+      { names: ["rose wine", "rose", "sauvignon blanc", "pinot grigio", "chardonnay", "merlot", "malbec", "shiraz", "rioja", "pinot noir"], portion: "1 medium glass (175 ml)", calories: 145, weight: 175 },
+      { names: ["spritzer"], portion: "1 glass", calories: 100 },
+
+      // Soft and hot drinks
+      { names: ["fanta", "fanta orange", "orangina", "san pellegrino"], portion: "1 can (330 ml)", calories: 65, weight: 330 },
+      { names: ["sprite", "seven up", "irn bru", "dr pepper", "tango"], portion: "1 can (330 ml)", calories: 65, weight: 330 },
+      { names: ["fanta zero", "sprite zero", "diet lemonade", "diet irn bru", "dr pepper zero"], portion: "1 can", calories: 3, weight: 330 },
+      { names: ["ginger beer"], portion: "1 can (330 ml)", calories: 110, weight: 330 },
+      { names: ["ginger ale", "tonic water", "tonic"], portion: "1 small can (150 ml)", calories: 45, weight: 150 },
+      { names: ["slimline tonic", "soda water", "diet tonic"], portion: "1 small can", calories: 2, weight: 150 },
+      { names: ["lucozade"], portion: "1 bottle (500 ml)", calories: 190, weight: 500 },
+      { names: ["monster", "monster energy"], portion: "1 can (500 ml)", calories: 235, weight: 500 },
+      { names: ["sugar free red bull", "monster ultra", "diet energy drink", "monster zero"], portion: "1 can", calories: 10, weight: 250 },
+      { names: ["squash", "cordial", "diluted juice"], portion: "1 glass, no added sugar", calories: 5, weight: 250 },
+      { names: ["ribena"], portion: "1 carton (250 ml)", calories: 45, weight: 250 },
+      { names: ["cranberry juice"], portion: "1 glass (250 ml)", calories: 115, weight: 250 },
+      { names: ["tomato juice"], portion: "1 glass (250 ml)", calories: 45, weight: 250 },
+      { names: ["coconut water"], portion: "1 glass (250 ml)", calories: 50, weight: 250 },
+      { names: ["kombucha"], portion: "1 can (330 ml)", calories: 55, weight: 330 },
+      { names: ["iced tea"], portion: "1 can (330 ml)", calories: 65, weight: 330 },
+      { names: ["whole milk", "full fat milk"], portion: "1 glass (250 ml)", calories: 160, weight: 250 },
+      { names: ["skimmed milk"], portion: "1 glass (250 ml)", calories: 90, weight: 250 },
+      { names: ["semi skimmed milk"], portion: "1 glass (250 ml)", calories: 125, weight: 250 },
+      { names: ["soya milk", "soy milk"], portion: "1 glass (250 ml)", calories: 100, weight: 250 },
+      { names: ["chocolate milk"], portion: "1 glass (250 ml)", calories: 190, weight: 250 },
+      { names: ["iced coffee", "iced latte"], portion: "1 medium", calories: 130, weight: 350 },
+      { names: ["skinny latte"], portion: "1 medium", calories: 130, weight: 350 },
+      { names: ["skinny cappuccino"], portion: "1 medium", calories: 90, weight: 350 },
+      { names: ["pumpkin spice latte", "vanilla latte", "caramel latte", "gingerbread latte"], portion: "1 medium", calories: 270, weight: 350 },
+      { names: ["chai latte", "matcha latte"], portion: "1 medium", calories: 230, weight: 350 },
+      { names: ["cortado", "macchiato"], portion: "1 small cup", calories: 40 },
+      { names: ["frappuccino", "frappe"], portion: "1 medium", calories: 350, weight: 350 },
+      { names: ["horlicks", "ovaltine"], portion: "1 mug with milk", calories: 200 },
+
+      // Fast food and bakery
+      { names: ["big mac"], portion: "1 burger", calories: 493 },
+      { names: ["quarter pounder", "quarter pounder cheese"], portion: "1 burger with cheese", calories: 507 },
+      { names: ["mcchicken", "mcchicken sandwich"], portion: "1 burger", calories: 369 },
+      { names: ["filet fish", "fillet fish"], portion: "1 burger", calories: 319 },
+      { names: ["mcdonalds cheeseburger"], portion: "1 burger", calories: 298 },
+      { names: ["mcdonalds hamburger"], portion: "1 burger", calories: 250 },
+      { names: ["double cheeseburger"], portion: "1 burger", calories: 440 },
+      { names: ["mcdonalds fries", "mcdonalds chips"], portion: "1 medium", calories: 337 },
+      { names: ["mcnugget"], portion: "1 nugget", calories: 43 },
+      { names: ["mcmuffin", "egg mcmuffin", "sausage mcmuffin", "bacon mcmuffin"], portion: "1 muffin with egg", calories: 400 },
+      { names: ["mcflurry"], portion: "1 regular", calories: 270 },
+      { names: ["whopper"], portion: "1 burger", calories: 630 },
+      { names: ["zinger", "zinger burger", "chicken burger"], portion: "1 burger", calories: 450 },
+      { names: ["veggie burger", "vegan burger", "bean burger"], portion: "1 burger in a bun", calories: 420 },
+      { names: ["fried chicken"], portion: "1 piece", calories: 250 },
+      { names: ["popcorn chicken"], portion: "1 regular", calories: 285 },
+      { names: ["sausage roll", "greggs sausage roll"], portion: "1 large pastry roll", calories: 330 },
+      { names: ["vegan sausage roll"], portion: "1 large pastry roll", calories: 310 },
+      { names: ["steak bake", "cheese onion pasty"], portion: "1 pastry", calories: 420 },
+      { names: ["pasty", "cornish pasty"], portion: "1 large", calories: 600 },
+      { names: ["pain chocolat"], portion: "1 pastry", calories: 290 },
+      { names: ["danish pastry", "danish", "pastry"], portion: "1 pastry", calories: 350 },
+      { names: ["cinnamon roll", "cinnamon bun", "cinnamon swirl"], portion: "1 large", calories: 400 },
+      { names: ["iced bun"], portion: "1 bun", calories: 250 },
+      { names: ["cheese burger"], portion: "1 burger", calories: 500 },
+
+      // British classics
+      { names: ["full english", "english breakfast", "cooked breakfast", "fry up", "full english breakfast"], portion: "1 plate", calories: 850 },
+      { names: ["cottage pie", "shepherds pie"], portion: "1 serving", calories: 500, weight: 400 },
+      { names: ["fish pie"], portion: "1 serving", calories: 450, weight: 400 },
+      { names: ["pork pie"], portion: "1 individual pie", calories: 530, weight: 140 },
+      { names: ["steak pie", "chicken pie", "steak ale pie", "chicken mushroom pie"], portion: "1 individual pie", calories: 550 },
+      { names: ["sausage mash", "banger mash"], portion: "1 plate with gravy", calories: 750 },
+      { names: ["toad hole"], portion: "1 serving", calories: 550 },
+      { names: ["stew", "casserole", "beef stew"], portion: "1 bowl", calories: 350, weight: 350 },
+      { names: ["cauliflower cheese"], portion: "1 serving", calories: 300, weight: 250 },
+      { names: ["bubble squeak"], portion: "1 serving", calories: 180 },
+      { names: ["ploughmans", "ploughmans lunch"], portion: "1 plate", calories: 750 },
+      { names: ["fish finger"], portion: "1 finger", calories: 55, weight: 28 },
+      { names: ["fish cake", "fishcake"], portion: "1 fishcake", calories: 180 },
+      { names: ["battered fish", "battered cod", "battered haddock"], portion: "1 takeaway fillet", calories: 500 },
+      { names: ["scampi"], portion: "1 serving, no chips", calories: 330 },
+      { names: ["scotch egg"], portion: "1 egg", calories: 290 },
+      { names: ["yorkshire pudding", "yorkshire"], portion: "1 medium", calories: 80 },
+      { names: ["roast potato"], portion: "1 potato", calories: 75, weight: 50 },
+      { names: ["stuffing"], portion: "1 serving", calories: 110, weight: 60 },
+      { names: ["pig blanket"], portion: "1 pig in blanket", calories: 65 },
+      { names: ["black pudding"], portion: "1 slice", calories: 100, weight: 35 },
+      { names: ["hash brown"], portion: "1 hash brown", calories: 110 },
+      { names: ["crumpet"], portion: "1 plain", calories: 95 },
+      { names: ["english muffin"], portion: "1 plain", calories: 140 },
+      { names: ["scone"], portion: "1 plain", calories: 250 },
+      { names: ["hot cross bun", "teacake"], portion: "1 bun, plain", calories: 200 },
+      { names: ["mince pie"], portion: "1 pie", calories: 230 },
+      { names: ["christmas pudding"], portion: "1 serving", calories: 330, weight: 100 },
+      { names: ["christmas dinner"], portion: "1 plate", calories: 950 },
+      { names: ["christmas cake", "fruit cake"], portion: "1 slice", calories: 280 },
+
+      // Curries, takeaways and world food
+      { names: ["tikka masala", "chicken tikka masala", "korma", "chicken korma", "butter chicken", "passanda"], portion: "1 takeaway serving, no rice", calories: 600, weight: 350 },
+      { names: ["madras", "jalfrezi", "bhuna", "rogan josh", "balti", "vindaloo", "dopiaza", "dhansak", "chicken madras", "chicken jalfrezi", "chicken bhuna", "chicken balti", "chicken vindaloo"], portion: "1 takeaway serving, no rice", calories: 470, weight: 350 },
+      { names: ["chicken tikka", "tandoori chicken"], portion: "1 serving, no sauce", calories: 250, weight: 170 },
+      { names: ["biryani", "chicken biryani", "lamb biryani"], portion: "1 takeaway serving", calories: 800 },
+      { names: ["dal", "daal", "dahl"], portion: "1 bowl", calories: 250, weight: 250 },
+      { names: ["saag paneer", "paneer"], portion: "1 serving", calories: 400 },
+      { names: ["naan", "naan bread", "nan bread"], portion: "1 plain", calories: 330 },
+      { names: ["garlic naan", "peshwari naan"], portion: "1 naan", calories: 400 },
+      { names: ["chapati", "roti"], portion: "1 medium", calories: 130 },
+      { names: ["poppadom", "papadum"], portion: "1 poppadom", calories: 45 },
+      { names: ["samosa"], portion: "1 medium", calories: 150 },
+      { names: ["bhaji", "onion bhaji"], portion: "1 bhaji", calories: 130 },
+      { names: ["pilau rice"], portion: "1 takeaway serving", calories: 400, weight: 250 },
+      { names: ["egg fried rice"], portion: "1 takeaway serving", calories: 450, weight: 250 },
+      { names: ["sweet sour chicken", "sweet sour pork"], portion: "1 takeaway serving, no rice", calories: 650 },
+      { names: ["chow mein", "chicken chow mein"], portion: "1 takeaway serving", calories: 700 },
+      { names: ["pepper chicken", "salt pepper chicken", "salt pepper chips"], portion: "1 takeaway serving", calories: 600 },
+      { names: ["black bean sauce", "beef black bean"], portion: "1 takeaway serving, no rice", calories: 400 },
+      { names: ["crispy duck", "duck pancake"], portion: "1 filled pancake", calories: 130 },
+      { names: ["spring roll"], portion: "1 roll", calories: 100 },
+      { names: ["prawn cracker"], portion: "1 handful", calories: 110, weight: 20, loose: true },
+      { names: ["prawn toast"], portion: "1 piece", calories: 80 },
+      { names: ["dumpling", "gyoza", "dim sum"], portion: "1 dumpling", calories: 45 },
+      { names: ["bao bun", "bao"], portion: "1 filled bun", calories: 200 },
+      { names: ["pad thai"], portion: "1 plate", calories: 700 },
+      { names: ["thai green curry", "thai red curry", "green curry", "red curry"], portion: "1 serving, no rice", calories: 480, weight: 350 },
+      { names: ["katsu curry", "chicken katsu curry", "chicken katsu"], portion: "1 plate with rice", calories: 900 },
+      { names: ["pho"], portion: "1 large bowl", calories: 400 },
+      { names: ["pot noodle"], portion: "1 pot", calories: 385 },
+      { names: ["jerk chicken"], portion: "1 serving", calories: 350 },
+      { names: ["rice peas"], portion: "1 serving", calories: 300, weight: 200 },
+      { names: ["fajita", "chicken fajita"], portion: "1 filled wrap", calories: 320 },
+      { names: ["quesadilla"], portion: "1 whole", calories: 500 },
+      { names: ["enchilada"], portion: "1 enchilada", calories: 320 },
+      { names: ["nachos"], portion: "1 plate with cheese", calories: 700, loose: true },
+      { names: ["chilli con carne", "chili con carne"], portion: "1 bowl, no rice", calories: 350, weight: 300 },
+      { names: ["risotto", "mushroom risotto"], portion: "1 plate", calories: 500 },
+      { names: ["paella"], portion: "1 plate", calories: 550 },
+      { names: ["gnocchi"], portion: "1 plate with sauce", calories: 450 },
+      { names: ["ravioli", "tortellini"], portion: "1 plate with sauce", calories: 450 },
+      { names: ["pesto pasta"], portion: "1 plate", calories: 600 },
+      { names: ["pepperoni pizza"], portion: "1 whole medium pizza", calories: 1250, weight: 450 },
+      { names: ["pepperoni pizza slice"], portion: "1 large slice", calories: 315 },
+      { names: ["calzone"], portion: "1 calzone", calories: 1000 },
+      { names: ["garlic bread"], portion: "1 slice", calories: 100, weight: 28 },
+      { names: ["dough ball"], portion: "1 ball", calories: 45 },
+      { names: ["falafel"], portion: "1 falafel", calories: 60, weight: 20 },
+      { names: ["moussaka"], portion: "1 serving", calories: 500, weight: 350 },
+      { names: ["gyros"], portion: "1 wrap", calories: 600 },
+      { names: ["poke bowl"], portion: "1 bowl", calories: 550 },
+
+      // Meat, fish and other protein
+      { names: ["chicken thigh"], portion: "1 thigh, cooked", calories: 180, weight: 90 },
+      { names: ["chicken drumstick", "drumstick"], portion: "1 drumstick with skin", calories: 130, weight: 60 },
+      { names: ["roast chicken"], portion: "1 serving with skin", calories: 260, weight: 120 },
+      { names: ["turkey", "turkey breast"], portion: "1 serving", calories: 180, weight: 120 },
+      { names: ["beef", "roast beef"], portion: "1 serving", calories: 240, weight: 100 },
+      { names: ["mince", "beef mince"], portion: "1 serving, cooked", calories: 270, weight: 125 },
+      { names: ["pork", "roast pork"], portion: "1 serving", calories: 250, weight: 110 },
+      { names: ["pork chop", "pork belly"], portion: "1 serving", calories: 330, weight: 140 },
+      { names: ["pulled pork"], portion: "1 serving", calories: 280, weight: 130 },
+      { names: ["ribs", "spare rib"], portion: "1 rack or serving", calories: 700, loose: true },
+      { names: ["lamb", "roast lamb"], portion: "1 serving", calories: 270, weight: 110 },
+      { names: ["lamb chop"], portion: "1 chop", calories: 250, weight: 90 },
+      { names: ["gammon", "gammon steak"], portion: "1 steak", calories: 330, weight: 180 },
+      { names: ["duck", "duck breast"], portion: "1 breast", calories: 330, weight: 160 },
+      { names: ["meatball"], portion: "1 meatball", calories: 60, weight: 28 },
+      { names: ["liver"], portion: "1 serving", calories: 180, weight: 100 },
+      { names: ["salami", "chorizo", "pepperoni", "prosciutto"], portion: "3 or 4 thin slices", calories: 110, weight: 28, loose: true },
+      { names: ["cod", "haddock", "sea bass"], portion: "1 plain cooked fillet", calories: 140, weight: 150 },
+      { names: ["mackerel", "sardine"], portion: "1 fillet or small tin", calories: 230, weight: 90 },
+      { names: ["smoked salmon"], portion: "2 slices", calories: 90, weight: 50, loose: true },
+      { names: ["prawn"], portion: "1 small bowl", calories: 85, weight: 100, loose: true },
+      { names: ["calamari"], portion: "1 starter", calories: 350 },
+      { names: ["tofu"], portion: "1 serving", calories: 130, weight: 100 },
+      { names: ["quorn"], portion: "1 serving", calories: 95, weight: 90 },
+      { names: ["lentils"], portion: "1 cup, cooked", calories: 230, weight: 200, loose: true },
+      { names: ["chickpeas", "kidney beans", "black beans"], portion: "half a tin", calories: 145, weight: 120, loose: true },
+
+      // Bread, grains and cereals
+      { names: ["bread roll", "bap", "bun", "burger bun"], portion: "1 roll, plain", calories: 150, weight: 60 },
+      { names: ["ham roll", "cheese roll", "chicken roll"], portion: "1 roll", calories: 350 },
+      { names: ["sourdough", "sourdough toast", "sourdough bread"], portion: "1 slice", calories: 120, weight: 50 },
+      { names: ["pitta", "pitta bread"], portion: "1 pitta", calories: 160, weight: 60 },
+      { names: ["tortilla", "tortilla wrap"], portion: "1 plain wrap", calories: 190, weight: 62 },
+      { names: ["baguette", "sub"], portion: "1 filled half baguette", calories: 500 },
+      { names: ["panini"], portion: "1 filled panini", calories: 500 },
+      { names: ["ciabatta", "focaccia"], portion: "1 piece, plain", calories: 220, weight: 80 },
+      { names: ["cracker"], portion: "1 cracker", calories: 35, weight: 8 },
+      { names: ["oatcake"], portion: "1 oatcake", calories: 45, weight: 10 },
+      { names: ["ryvita", "crispbread"], portion: "1 slice", calories: 35, weight: 10 },
+      { names: ["breadstick"], portion: "1 stick", calories: 20, weight: 5 },
+      { names: ["waffle"], portion: "1 waffle", calories: 220 },
+      { names: ["french toast", "eggy bread"], portion: "1 slice", calories: 160 },
+      { names: ["weetabix", "shredded wheat"], portion: "1 biscuit, no milk", calories: 68, weight: 19 },
+      { names: ["cornflakes", "corn flakes", "rice krispies", "special k", "cheerios", "shreddies", "bran flakes"], portion: "1 bowl with milk", calories: 200, loose: true },
+      { names: ["crunchy nut", "frosties", "coco pops"], portion: "1 bowl with milk", calories: 220, loose: true },
+      { names: ["couscous"], portion: "1 cup, cooked", calories: 175, weight: 155, loose: true },
+      { names: ["quinoa", "bulgur wheat"], portion: "1 cup, cooked", calories: 220, weight: 185, loose: true },
+      { names: ["overnight oats"], portion: "1 bowl", calories: 350 },
+      { names: ["eggs benedict", "egg benedict", "eggs royale", "eggs florentine"], portion: "1 plate", calories: 700, loose: true },
+
+      // More fruit and vegetables
+      { names: ["kiwi"], portion: "1 kiwi", calories: 45, weight: 75 },
+      { names: ["plum"], portion: "1 plum", calories: 30, weight: 65 },
+      { names: ["satsuma", "tangerine", "clementine", "mandarin", "easy peeler"], portion: "1 fruit", calories: 40, weight: 80 },
+      { names: ["pineapple"], portion: "1 cup", calories: 80, weight: 165, loose: true },
+      { names: ["melon"], portion: "1 cup", calories: 55, weight: 160, loose: true },
+      { names: ["watermelon"], portion: "1 wedge", calories: 85, weight: 280 },
+      { names: ["cherries"], portion: "1 cup", calories: 90, weight: 145, loose: true },
+      { names: ["grapefruit"], portion: "1 whole", calories: 90, weight: 230 },
+      { names: ["raisins", "sultanas"], portion: "1 small handful", calories: 85, weight: 28, loose: true },
+      { names: ["medjool date", "date"], portion: "1 large date", calories: 65, weight: 24 },
+      { names: ["fig"], portion: "1 fresh fig", calories: 40, weight: 50 },
+      { names: ["dried apricots", "dried fruit"], portion: "1 small handful", calories: 75, weight: 30, loose: true },
+      { names: ["fruit salad"], portion: "1 bowl", calories: 110 },
+      { names: ["sweet potato"], portion: "1 medium, plain", calories: 130, weight: 150 },
+      { names: ["sweet potato fries"], portion: "1 serving", calories: 330, loose: true },
+      { names: ["new potatoes", "boiled potatoes"], portion: "1 serving", calories: 135, weight: 180, loose: true },
+      { names: ["potato wedges", "wedges"], portion: "1 serving", calories: 300, weight: 180, loose: true },
+      { names: ["loaded fries"], portion: "1 serving", calories: 700, loose: true },
+      { names: ["onion rings"], portion: "1 serving", calories: 300, loose: true },
+      { names: ["peas"], portion: "1 serving", calories: 65, weight: 80, loose: true },
+      { names: ["mushy peas"], portion: "1 serving", calories: 120, weight: 150, loose: true },
+      { names: ["sweetcorn"], portion: "1 serving", calories: 75, weight: 80, loose: true },
+      { names: ["corn cob"], portion: "1 cob, plain", calories: 110 },
+      { names: ["cucumber", "lettuce", "spinach", "celery", "rocket"], portion: "1 serving", calories: 12, weight: 80, loose: true },
+      { names: ["onion", "pepper", "courgette", "aubergine", "beetroot"], portion: "1 serving", calories: 35, weight: 100, loose: true },
+      { names: ["mushrooms"], portion: "1 serving, plain", calories: 20, weight: 80, loose: true },
+      { names: ["cauliflower", "cabbage", "kale", "green beans", "asparagus", "sprouts", "brussels sprouts"], portion: "1 serving, plain", calories: 28, weight: 80, loose: true },
+      { names: ["parsnip"], portion: "1 serving, roasted", calories: 110, weight: 80, loose: true },
+      { names: ["olives"], portion: "1 small handful", calories: 50, weight: 35, loose: true },
+      { names: ["coleslaw"], portion: "2 tablespoons", calories: 100, weight: 50, loose: true },
+      { names: ["potato salad"], portion: "1 serving", calories: 220, weight: 150 },
+      { names: ["greek salad"], portion: "1 main-size bowl", calories: 350 },
+      { names: ["guacamole"], portion: "2 tablespoons", calories: 50, weight: 30, loose: true },
+
+      // Dairy, sauces and spreads
+      { names: ["cheddar", "brie", "stilton", "parmesan", "gouda", "red leicester"], portion: "1 thick slice (30 g)", calories: 120, weight: 30 },
+      { names: ["mozzarella", "feta"], portion: "1 serving (40 g)", calories: 105, weight: 40 },
+      { names: ["halloumi"], portion: "2 slices", calories: 190, weight: 60, loose: true },
+      { names: ["cream cheese", "philadelphia"], portion: "1 tablespoon", calories: 45, weight: 20 },
+      { names: ["cottage cheese"], portion: "1 small bowl", calories: 100, weight: 100 },
+      { names: ["babybel"], portion: "1 cheese", calories: 60, weight: 20 },
+      { names: ["greek yogurt", "greek yoghurt"], portion: "1 small bowl, full fat", calories: 145, weight: 150 },
+      { names: ["fat free yogurt", "fat free yoghurt", "fat free greek yogurt", "skyr"], portion: "1 small bowl", calories: 90, weight: 150 },
+      { names: ["custard"], portion: "1 serving", calories: 120, weight: 120 },
+      { names: ["olive oil", "oil"], portion: "1 tablespoon", calories: 120, weight: 14 },
+      { names: ["pesto"], portion: "1 tablespoon", calories: 70, weight: 15 },
+      { names: ["marmite"], portion: "1 teaspoon", calories: 15, weight: 6 },
+      { names: ["nutella", "chocolate spread"], portion: "1 tablespoon", calories: 85, weight: 15 },
+      { names: ["maple syrup", "golden syrup"], portion: "1 tablespoon", calories: 55, weight: 20 },
+      { names: ["salad cream", "dressing", "tartare sauce"], portion: "1 tablespoon", calories: 50, weight: 15 },
+      { names: ["brown sauce", "bbq sauce", "sweet chilli sauce"], portion: "1 tablespoon", calories: 25, weight: 17 },
+
+      // Chocolate, sweets and biscuits
+      { names: ["mars", "mars bar"], portion: "1 standard bar", calories: 230, weight: 51 },
+      { names: ["snickers"], portion: "1 standard bar", calories: 245, weight: 48 },
+      { names: ["twix"], portion: "1 pack of 2 fingers", calories: 250, weight: 50 },
+      { names: ["kitkat", "kit kat"], portion: "1 four-finger bar", calories: 210, weight: 41 },
+      { names: ["dairy milk", "galaxy", "galaxy chocolate", "dairy milk chocolate"], portion: "1 standard bar", calories: 240, weight: 45 },
+      { names: ["wispa", "double decker", "crunchie", "flake", "bounty", "aero", "yorkie", "lion bar", "boost"], portion: "1 standard bar", calories: 220, weight: 43 },
+      { names: ["milky way", "freddo"], portion: "1 small bar", calories: 95, weight: 20 },
+      { names: ["maltesers", "minstrels", "buttons", "chocolate buttons", "smarties", "mnms"], portion: "1 small bag", calories: 190, weight: 38, loose: true },
+      { names: ["creme egg"], portion: "1 egg", calories: 177, weight: 40 },
+      { names: ["dark chocolate"], portion: "3 or 4 squares", calories: 170, weight: 30, loose: true },
+      { names: ["haribo", "sweets", "jelly babies", "wine gums", "gummy bears"], portion: "1 small handful", calories: 100, weight: 30, loose: true },
+      { names: ["digestive", "digestive biscuit"], portion: "1 biscuit", calories: 71, weight: 15 },
+      { names: ["chocolate digestive", "chocolate biscuit", "chocolate hobnob"], portion: "1 biscuit", calories: 85, weight: 17 },
+      { names: ["hobnob", "custard cream", "bourbon biscuit", "bourbon cream", "ginger nut", "oreo"], portion: "1 biscuit", calories: 60, weight: 13 },
+      { names: ["rich tea", "rich tea biscuit"], portion: "1 biscuit", calories: 38, weight: 8 },
+      { names: ["jaffa cake"], portion: "1 cake", calories: 46, weight: 12 },
+      { names: ["shortbread"], portion: "1 piece", calories: 100, weight: 20 },
+      { names: ["chocolate chip cookie", "large cookie"], portion: "1 bakery-size cookie", calories: 300 },
+      { names: ["flapjack"], portion: "1 piece", calories: 300, weight: 65 },
+      { names: ["magnum"], portion: "1 classic", calories: 240 },
+      { names: ["cornetto"], portion: "1 cone", calories: 200 },
+      { names: ["ice lolly"], portion: "1 lolly", calories: 60 },
+      { names: ["cheesecake"], portion: "1 slice", calories: 400, weight: 120 },
+      { names: ["crumble", "apple crumble", "rhubarb crumble"], portion: "1 serving", calories: 350, weight: 170 },
+      { names: ["sticky toffee pudding"], portion: "1 serving", calories: 450 },
+      { names: ["tiramisu", "trifle", "chocolate mousse"], portion: "1 serving", calories: 300 },
+      { names: ["rice pudding"], portion: "1 bowl", calories: 190, weight: 200 },
+      { names: ["cupcake", "fairy cake"], portion: "1 cake", calories: 280 },
+      { names: ["victoria sponge", "carrot cake", "chocolate cake"], portion: "1 slice", calories: 380 },
+      { names: ["blueberry muffin", "chocolate muffin"], portion: "1 large", calories: 420 },
+
+      // Crisps and savoury snacks
+      { names: ["walkers"], portion: "1 small bag (25 g)", calories: 130, weight: 25, loose: true },
+      { names: ["doritos", "tortilla chips", "sensations", "kettle chips", "mccoys"], portion: "1 handful (30 g)", calories: 150, weight: 30, loose: true },
+      { names: ["pringles"], portion: "about 15 crisps (30 g)", calories: 160, weight: 30, loose: true },
+      { names: ["quavers", "wotsits", "skips", "french fries crisps"], portion: "1 small bag", calories: 90, weight: 17, loose: true },
+      { names: ["hula hoops", "monster munch"], portion: "1 small bag", calories: 120, weight: 23, loose: true },
+      { names: ["pretzels", "twiglets", "bombay mix"], portion: "1 handful (30 g)", calories: 130, weight: 30, loose: true },
+      { names: ["pork scratchings"], portion: "1 small bag", calories: 190, weight: 30, loose: true },
+      { names: ["trail mix"], portion: "1 handful", calories: 150, weight: 30, loose: true },
+      { names: ["nature valley", "flapjack bar"], portion: "1 pack of 2 bars", calories: 190, weight: 42 },
+      { names: ["protein yogurt", "protein pudding"], portion: "1 pot", calories: 150, weight: 200 }
     ];
 
     // Words that don't change which food it is
@@ -748,6 +1376,13 @@
       "g", "gram", "gramme", "kg", "kilo", "kilogram", "ml", "millilitre", "milliliter",
       "cl", "l", "litre", "liter", "oz", "ounce", "lb", "pound", "tablespoon", "tbsp",
       "teaspoon", "tsp", "splash", "my", "cooked", "hot", "cold", "fresh", "plain"].map(simplify);
+
+    // If a name ends in one of these, that's what the food is. It makes
+    // "roast beef sandwich" a sandwich instead of a plate of roast beef.
+    const dishWords = ["sandwich", "wrap", "bagel", "baguette", "panini", "toastie",
+      "burger", "pie", "soup", "pizza", "salad", "omelette", "pasta", "crisps",
+      "curry", "stew", "risotto", "smoothie", "milkshake", "cake", "burrito",
+      "taco", "pancake", "muffin", "yogurt"].map(simplify);
 
     // How much each portion size changes an estimate.
     // Large is 1.4, so a large portion is 40% more than a medium one.
@@ -798,37 +1433,80 @@
       }
     }
 
-    // Update the bar and the "calories left" text
-    function renderTarget(total) {
+    // "1360" becomes "1,360", which is easier to read
+    function withCommas(number) {
+      return number.toLocaleString("en-GB");
+    }
+
+    // Update the ring and the words around it
+    function renderToday(total) {
+      const number = document.getElementById("ring-number");
+      const label = document.getElementById("ring-label");
+      const detail = document.getElementById("today-detail");
+      const filled = document.getElementById("ring-filled");
+
       const hasTarget = target > 0;
-      document.getElementById("target-progress").hidden = !hasTarget;
-      document.getElementById("target-summary").textContent =
-        hasTarget ? "Change daily target" : "Set daily target";
-      if (!hasTarget) return;
-
-      const bar = document.getElementById("target-bar");
-      bar.max = target;
-      bar.value = Math.min(total, target); // The bar stops when it's full
-
       const left = target - total;
-      document.getElementById("target-text").textContent = left >= 0
-        ? left + " kcal left of " + target
-        : -left + " kcal over your target of " + target;
+      const percent = hasTarget ? Math.min(100, total / target * 100) : 0;
+
+      // A dash as long as the percentage, then a gap for the rest
+      filled.setAttribute("stroke-dasharray", percent + " 100");
+      filled.style.visibility = percent === 0 ? "hidden" : "visible";
+      filled.classList.toggle("over", hasTarget && left < 0);
+
+      if (!hasTarget) {
+        number.textContent = withCommas(total);
+        label.textContent = "kcal today";
+        detail.innerHTML = '<a href="#settings">Set a daily target</a>';
+        return;
+      }
+      number.textContent = withCommas(Math.abs(left));
+      label.textContent = left >= 0 ? "kcal left" : "kcal over";
+      detail.textContent = withCommas(total) + " of " + withCommas(target) + " kcal";
     }
 
     const targetForm = document.getElementById("target-form");
     const targetInput = document.getElementById("target-input");
     const targetError = document.getElementById("target-error");
-    const targetDetails = document.getElementById("target-details");
+    const targetNote = document.getElementById("target-note");
 
-    // When you open the form, fill in the current target
-    targetDetails.addEventListener("toggle", function () {
-      if (targetDetails.open) {
-        targetInput.value = target || "";
-        targetError.hidden = true;
+    // Show the current target on the Settings screen
+    function showCurrentTarget() {
+      targetInput.value = target || "";
+      targetError.hidden = true;
+      targetNote.textContent = target > 0
+        ? "Your target is " + withCommas(target) + " kcal a day."
+        : "You haven't set a target yet.";
+    }
+
+    // --- Switching screens ---
+    // Each menu link changes the end of the web address, such as "#weight".
+    // We watch for that, which also makes the phone's Back button work.
+    const screenTitle = document.getElementById("screen-title");
+
+    function showScreen() {
+      const screens = [...document.querySelectorAll(".screen")];
+      const names = screens.map(function (screen) { return screen.dataset.screen; });
+      const wanted = location.hash.slice(1);
+      const current = names.includes(wanted) ? wanted : "today";
+
+      for (const screen of screens) {
+        screen.hidden = screen.dataset.screen !== current;
       }
-    });
+      for (const link of document.querySelectorAll(".menu a")) {
+        if (link.hash === "#" + current) {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+      screenTitle.textContent = current.charAt(0).toUpperCase() + current.slice(1);
+      if (current === "settings") showCurrentTarget();
+      window.scrollTo(0, 0);
+    }
 
+    window.addEventListener("hashchange", showScreen);
+    showScreen();
     // Tapping Female or Male fills in the box. Nothing is saved until you
     // tap Save target, so you can adjust the number first.
     for (const button of document.querySelectorAll("[data-target]")) {
@@ -922,7 +1600,8 @@
 
       try {
         localStorage.setItem(targetKey, target);
-        targetDetails.open = false;
+        showCurrentTarget();
+        targetNote.textContent = "Saved. " + targetNote.textContent;
       } catch (error) {
         console.error("Could not save the target", error);
         targetError.textContent = "Your browser couldn't save this target. It will be lost when you close the page.";
@@ -936,6 +1615,9 @@
 
     // True while the number in the Calories box is our estimate, not yours
     let isEstimate = false;
+
+    // True while that box holds a number you typed for this food before
+    let isOwnNumber = false;
 
     // The estimate for a medium portion, before the size is applied
     let mediumCalories = 0;
@@ -960,7 +1642,10 @@
     }
 
     function splitWords(text) {
-      return (text.toLowerCase().match(/[a-z]+/g) || []).map(simplify);
+      // normalize() separates accents from letters, so "rosé" matches "rose".
+      // Apostrophes go too, so "foster's" matches "fosters".
+      const plain = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "");
+      return (plain.match(/[a-z]+/g) || []).map(simplify);
     }
 
     // Find the best match in knownFoods, or null if there isn't one
@@ -968,6 +1653,7 @@
       const typed = splitWords(text);
       // In "latte with whole milk" the main food comes before "with"
       const withAt = typed.indexOf("with");
+      const lastWord = typed[typed.length - 1];
       let best = null;
 
       for (const food of knownFoods) {
@@ -983,7 +1669,14 @@
           // ("chicken soup" is a soup).
           const position = typed.lastIndexOf(words[words.length - 1]);
           const mainFood = position < withAt ? 500 : 0;
-          const score = words.length * 1000 + mainFood + position;
+          // "latte with whole milk" is a latte, even though "whole milk" has
+          // more words, so push down matches that come entirely after "with"
+          const isExtra = withAt !== -1 && words.every(function (word) {
+            return typed.indexOf(word) > withAt;
+          });
+          const score = words.length * 1000 + mainFood + position -
+            (isExtra ? 9000 : 0) +
+            (dishWords.includes(lastWord) && words.includes(lastWord) ? 5000 : 0);
           if (best === null || score > best.score) {
             const extraWords = typed.filter(function (word) {
               return !words.includes(word) && !fillerWords.includes(word);
@@ -1051,6 +1744,14 @@
         return { amount: grams / food.weight, how: "weight" };
       }
 
+      // "2 bottles of Peroni": our beers are per pint, so work out the volume
+      const container = food.pint && start.match(/^(?:(\d+(?:\.\d+)?)\s+(?:x\s+)?)?(?:small |large )?(bottle|can|tin)s?\b/);
+      if (container) {
+        const volume = container[2] === "bottle" ? 330 : 440;
+        return { amount: Number(container[1] || 1) * volume / food.weight, how: "weight",
+          each: volume + " ml " + container[2] };
+      }
+
       const count = start.match(/^(\d+(?:\.\d+)?)\s*(?:x\s+)?([a-z]+)/);
       if (!count) return { amount: 1, how: "count" };
 
@@ -1069,19 +1770,53 @@
       return sameAs[match[1]] || match[1];
     }
 
+    // Split "2 pints of Guinness" into the number and the rest, so that names
+    // can be compared even when the amounts are different
+    function nameParts(text) {
+      const plain = numbersToDigits(tidySpeech(text)).replace(/^(?:an?|the|some|my)\s+/i, "");
+      const number = plain.match(/^\d+(?:\.\d+)?/);
+      return {
+        amount: number ? Number(number[0]) || 1 : 1,
+        words: splitWords(plain).join(" ")
+      };
+    }
+
+    // Have you logged this before with calories you typed yourself? If so,
+    // your number beats ours. Returns the calories, or null if you haven't.
+    function findOwnCalories(text) {
+      const wanted = nameParts(text);
+      if (wanted.words === "") return null;
+      for (const entry of entries) {
+        if (entry.estimated) continue;
+        const past = nameParts(entry.name);
+        if (past.words === wanted.words) {
+          return entry.calories * wanted.amount / past.amount;
+        }
+      }
+      return null;
+    }
+
     // Everything we can work out about one food
     function estimateItem(text) {
+      const ownCalories = findOwnCalories(text);
+      if (ownCalories !== null) {
+        return { how: "own", size: "medium", mediumCalories: ownCalories,
+          note: "Your own number from last time" };
+      }
+
       const plain = numbersToDigits(text);
       const match = findFood(plain);
-      if (match === null) return { match: null, size: "medium", note: "Not in the list. Enter the calories." };
+      if (match === null) return { match: null, size: "medium", note: "Not in the list. Enter the calories and I'll remember them." };
 
       const found = findAmount(plain, match.food);
       // A weight already says how big it was, so ignore words like "large"
-      const size = found.how === "weight" ? "medium" : findSize(plain) || "medium";
+      // or when it's part of the name, as in "Big Mac".
+      const nameHasSize = findSize(match.name) !== "";
+      const size = found.how === "weight" || nameHasSize ? "medium" : findSize(plain) || "medium";
 
       let note = "Typical portion: " + match.food.portion;
       if (found.how === "weight") {
-        note = "Based on the weight or volume you gave";
+        note = found.each ? "Based on a " + found.each : "Based on the weight or volume you gave";
       } else if (found.how === "unknown") {
         note = "Couldn't use that amount, so counted as " + match.food.portion;
       } else if (found.amount !== 1) {
@@ -1104,7 +1839,13 @@
     const pairs = [
       { first: "mac|macaroni|cauliflower", second: "cheese" },
       { first: "fish", second: "chips" },
-      { first: "gin", second: "tonic|slimline tonic" },
+      { first: "vodka|gin|rum|whisky|whiskey|bourbon|jack daniels|jack daniel's",
+        second: "tonic|slimline tonic|coke|diet coke|coke zero|lemonade|diet lemonade|soda|orange juice|ginger ale|ginger beer" },
+      { first: "sausages?|bangers", second: "mash" },
+      { first: "rice", second: "peas" },
+      { first: "bubble", second: "squeak" },
+      { first: "pounder", second: "cheese" },
+      { first: "steak", second: "ale pie" },
       { first: "toast|bread", second: "butter" },
       { first: "avocado|avo", second: "toast" },
       { first: "curry", second: "rice" },
@@ -1121,7 +1862,7 @@
 
     // "ham and cheese sandwich" is one food, not ham plus a cheese sandwich
     const fillings = /\b(?:ham|cheese|bacon|egg|sausage|tuna|chicken|turkey|beef|lettuce|tomato|onion|salt|vinegar|prawn|avocado|mushroom|leek|steak|strawberry|banana|mozzarella|salmon)$/i;
-    const dishes = /^(?!\d|an? )\S+ .*\b(?:sandwich|sandwiches|toastie|toasties|wrap|wraps|roll|rolls|baguette|panini|bagel|bagels|crisps|pie|pies|omelette|quiche|soup|smoothie|pizza)$/i;
+    const dishes = /^(?!\d|an? )\S+ .*\b(?:sandwich|sandwiches|toastie|toasties|wrap|wraps|roll|rolls|baguette|panini|bagel|bagels|crisps|pie|pies|omelette|quiche|soup|smoothie|pizza|pasty|pasties|bake|mcmuffin|mcmuffins|risotto)$/i;
 
     // Remove words around the food, such as "I had" and "for breakfast"
     function tidySpeech(text) {
@@ -1154,7 +1895,12 @@
     function splitFoods(text) {
       // The brackets in this pattern make split() keep the joining words too:
       // ["2 slices of toast", "and", "a banana"]
-      const parts = numbersToDigits(tidySpeech(text))
+      // A few names have "and" inside them. Swap it for "_and_" while we
+      // split, then put it back at the end.
+      const protectedText = numbersToDigits(tidySpeech(text))
+        .replace(/\bm ?(?:&|and) ?m'?s?\b/gi, "MnMs")
+        .replace(/\b(salt|sweet|ben)\s*(?:&|\band\b)\s*(pepper|vinegar|sour|jerry'?s)\b/gi, "$1 _and_ $2");
+      const parts = protectedText
         .split(/\s*(,(?!\d)|[;\n]|\.\s|&|\+|\b(?:and|with|plus|then|also)\b|\bon(?= (?:[a-z0-9.]+ ){0,4}toast\b))\s*/i);
 
       const foods = [];
@@ -1189,12 +1935,13 @@
         });
       }
 
-      return foods.map(function (food) { return food.text; });
+      return foods.map(function (food) { return food.text.replace(/_and_/g, "and"); });
     }
 
     // Make a tidy name for the log: "0.5 pizza" becomes "½ pizza"
     function tidyName(text) {
       const name = text.replace(/^(?:an?|the|some|my)\s+/i, "")
+        .replace(/\bMnMs\b/g, "M&Ms")
         .replace(/\b0\.5\b/g, "½").replace(/\b0\.25\b/g, "¼").replace(/\b0\.75\b/g, "¾")
         .replace(/\b(\d+)\.5\b(?!\s*[a-z]*l\b)/g, "$1½");
       return name.charAt(0).toUpperCase() + name.slice(1);
@@ -1207,17 +1954,19 @@
 
     function clearEstimate() {
       isEstimate = false;
+      isOwnNumber = false;
       estimateNote.hidden = true;
       roughGuess.hidden = true;
       roughGuessSelect.value = "";
     }
 
     // --- The checklist, for when you mention several foods at once ---
+    const addDetails = document.getElementById("add-details");
     const singleFood = document.getElementById("single-food");
     const foundFoods = document.getElementById("found-foods");
     const foundList = document.getElementById("found-list");
     const foundTotal = document.getElementById("found-total");
-    const addButton = document.getElementById("add-button");
+    const addLabel = document.getElementById("add-label");
 
     // Empty when you're adding just one food
     let foundItems = [];
@@ -1237,7 +1986,8 @@
       const hasItems = foundItems.length > 0;
       foundFoods.hidden = !hasItems;
       singleFood.hidden = hasItems;
-      addButton.textContent = !hasItems ? "Add"
+      addDetails.hidden = nameInput.value.trim() === "";
+      addLabel.textContent = !hasItems ? "Add"
         : "Add " + foundItems.length + (foundItems.length === 1 ? " item" : " items");
       foundList.innerHTML = "";
 
@@ -1270,7 +2020,7 @@
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.className = "delete-button";
-        removeButton.textContent = "✕";
+        removeButton.append(makeIcon("cross"));
         removeButton.setAttribute("aria-label", "Remove " + item.name);
         removeButton.addEventListener("click", function () {
           foundItems.splice(index, 1);
@@ -1304,7 +2054,8 @@
         return;
       }
 
-      const foods = splitFoods(text);
+      // If you've logged this exact text before, don't split it up
+      const foods = findOwnCalories(text) !== null ? [text] : splitFoods(text);
 
       if (foods.length > 1) {
         foundItems = foods.map(function (food) {
@@ -1313,7 +2064,7 @@
             name: tidyName(food),
             calories: item.match === null ? ""
               : String(Math.round(item.mediumCalories * sizeMultipliers[item.size])),
-            estimated: item.match !== null,
+            estimated: item.match !== null && item.how !== "own",
             size: item.size,
             note: item.note + (item.size === "medium" ? "" : ", adjusted to " + item.size)
           };
@@ -1328,16 +2079,21 @@
 
       if (item.match === null) {
         caloriesInput.value = "";
-        showNote("That one isn't in the list, so pick the closest type for a rough guess.");
+        showNote("That one isn't in the list. Type the calories if you know them and I'll remember them for next time, or pick the closest type for a rough guess.");
         roughGuess.hidden = false;
         return;
       }
 
       // If you mentioned a size or a weight, set the size to match
-      if (findSize(text) || item.how === "weight") form.elements.size.value = item.size;
+      if (findSize(text) || item.how !== "count") form.elements.size.value = item.size;
       mediumCalories = item.mediumCalories;
-      isEstimate = true;
       applySize();
+      if (item.how === "own") {
+        isOwnNumber = true;
+        showNote(item.note + ". You can change it if it's different this time.");
+        return;
+      }
+      isEstimate = true;
       showNote(item.note + ". " + (item.how === "weight"
         ? "Type your own number to change it."
         : "Pick Small or Large to adjust, or type your own number."));
@@ -1349,6 +2105,7 @@
     // The browser turns speech into text for us. Chrome still uses the older
     // name, webkitSpeechRecognition. Some browsers don't have it at all.
     const speakButton = document.getElementById("speak-button");
+    const speakLabel = document.getElementById("speak-label");
     const speakNote = document.getElementById("speak-note");
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -1389,7 +2146,7 @@
           return;
         }
         listening = true;
-        speakButton.textContent = "Listening… tap to stop";
+        speakLabel.textContent = "Listening… tap to stop";
         speakButton.classList.add("listening");
         showSpeakNote("Say what you had, such as “two slices of toast and a banana”.");
       });
@@ -1408,7 +2165,7 @@
       // Always runs last, whether it worked or not
       recognition.addEventListener("end", function () {
         listening = false;
-        speakButton.textContent = "Speak";
+        speakLabel.textContent = "Speak";
         speakButton.classList.remove("listening");
 
         if (heard === "") {
@@ -1448,7 +2205,7 @@
 
     // Changing the food makes an old estimate wrong, so remove it
     nameInput.addEventListener("input", function () {
-      if (isEstimate) caloriesInput.value = "";
+      if (isEstimate || isOwnNumber) caloriesInput.value = "";
       clearEstimate();
       clearFoundItems();
     });
@@ -1510,7 +2267,7 @@
       for (const entry of getPastFoods()) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = "+ " + nameWithSize(entry) + " · " + caloriesText(entry);
+        button.append(makeIcon("plus"), nameWithSize(entry) + " · " + caloriesText(entry));
         button.addEventListener("click", function () {
           addAgain(entry);
         });
@@ -1532,6 +2289,9 @@
 
         const row = document.createElement("li");
 
+        // Only something added in the last second slides in
+        if (Date.now() - entry.loggedAt < 1000) row.className = "new";
+
         const time = document.createElement("span");
         time.className = "food-time";
         time.textContent = formatTime(entry.loggedAt);
@@ -1546,7 +2306,7 @@
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "delete-button";
-        deleteButton.textContent = "Delete";
+        deleteButton.append(makeIcon("cross"));
         deleteButton.setAttribute("aria-label", "Delete " + entry.name);
         deleteButton.addEventListener("click", function () {
           // Keep every entry except this one
@@ -1561,8 +2321,7 @@
         foodList.append(row);
       }
 
-      totalText.textContent = total;
-      renderTarget(total);
+      renderToday(total);
       renderPastFoods();
       renderCalorieChart();
       emptyMessage.hidden = todaysEntries.length > 0;
@@ -1610,8 +2369,15 @@
       saveEntries();
       render();
       clearFoodForm();
-      nameInput.focus();
+      showUpdatedTotal();
     });
+
+    // After adding, go back to the top so you can see the ring change
+    function showUpdatedTotal() {
+      document.activeElement.blur(); // Closes the phone's keyboard
+      const lessMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: lessMotion ? "auto" : "smooth" });
+    }
 
     // Clear the form, ready for the next food
     function clearFoodForm() {
@@ -1647,6 +2413,7 @@
       saveEntries();
       render();
       clearFoodForm();
+      showUpdatedTotal();
     }
 
     // If the page stays open past midnight, start the new day's total.
@@ -2069,7 +2836,7 @@
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "delete-button";
-        deleteButton.textContent = "Delete";
+        deleteButton.append(makeIcon("cross"));
         deleteButton.setAttribute("aria-label", "Delete weight for " + formatDate(weight.date));
         deleteButton.addEventListener("click", function () {
           weights = weights.filter(function (other) {
